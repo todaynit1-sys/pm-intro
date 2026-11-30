@@ -675,12 +675,12 @@ const SFX = (() => {
    ========================================================= */
 const canvas = $('#c');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch || (devicePixelRatio || 1) < 2, powerPreference: 'high-performance' }); }
 catch (e) { const n = $('#nogl'); n.textContent = '이 브라우저에서는 3D 화면을 열 수 없어요. 최신 크롬·엣지·사파리에서 열어 주세요.'; n.hidden = false; $('#start').hidden = true; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = isTouch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 const EXPOSURE = 0.96; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = EXPOSURE; // 후처리를 켰을 때는 후처리 셰이더가 같은 톤 매핑을 함
 
 const scene = new THREE.Scene();
@@ -1136,24 +1136,40 @@ function animPerson(rig, speed, dt) { // 걸음 이벤트가 생기면 true
   return step;
 }
 const cheer = (rig) => { if (rig) { rig.jump = 0.55; } };
-/* 길동무: 구름 '뭉게'와 물방울 '방울이' — 내 뒤를 둥둥 떠서 따라다니고, 말을 걸면 다음 할 일을 알려 줌 */
-function makeMascot({ kind, color, name, side }) {
-  const root = new THREE.Group(); root.rotation.order = 'YXZ'; scene.add(root); const bod = new THREE.Group(); bod.position.y = 0.62; root.add(bod);
-  const mm = new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.28 });
-  const mk = (geo, m, x, y, z, r = 0, p = bod) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.castShadow = true; p.add(o);  return o; };
-  const sph = (r) => new THREE.SphereGeometry(r, 18, 12), cloud = kind === 'cloud', fz = cloud ? 0.365 : 0.335;
-  if (cloud) [[0, 0, 0, 0.34], [-0.3, -0.06, 0, 0.24], [0.3, -0.06, 0, 0.24], [-0.14, 0.2, -0.02, 0.24], [0.16, 0.18, -0.02, 0.22], [0, -0.1, 0.1, 0.26]].forEach(([x, y, z, r]) => mk(sph(r), mm, x, y, z, r));
-  else { mk(sph(0.33), mm, 0, 0, 0, 0.33); mk(new THREE.ConeGeometry(0.21, 0.4, 18), mm, 0, 0.36, 0, 0.16); mk(sph(0.06), '#ffffff', -0.13, 0.16, 0.26).scale.set(1, 1.5, 0.4); }
-  for (const s of [-1, 1]) { mk(sph(0.047), '#12142b', s * 0.11, 0.03, 0.31).scale.set(0.85, 1.15, 0.5); mk(sph(0.015), '#ffffff', s * 0.11 + 0.015, 0.05, 0.336); mk(sph(0.045), '#ff9db0', s * 0.2, -0.05, 0.285).scale.set(1, 0.6, 0.4); }
-  const mo = mk(new THREE.TorusGeometry(0.035, 0.011, 6, 12, Math.PI), '#b8323a', 0, -0.05, fz); mo.rotation.z = Math.PI;
-  const arms = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * (cloud ? 0.44 : 0.3), -0.1, 0.06); bod.add(p); mk(sph(0.07), mm, 0, -0.07, 0, 0.07, p); return p; });
-  const wings = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.1, 0.1, -0.2); bod.add(p); return p; });
-  root.scale.setScalar(0.92);
-  const m = { name, side, root, arms, wings, pos: root.position, heading: 0, jump: 0, moving: false };
-  addTag(name, m.pos, 1.35, { cls: 'mascot' }).el.style.setProperty('--mc', cloud ? '#7fb6ff' : color);
+/* 길동무: 푸르미(하늘색, 초록 등 가방)와 맑음이(분홍색, 노란 크로스백) — 내 뒤를 통통 따라다니고, 말을 걸면 다음 할 일을 알려 줌 */
+function makeMascot({ color, belly, nose, wingTip, name, side }) {
+  const root = new THREE.Group(); root.rotation.order = 'YXZ'; scene.add(root); const bod = new THREE.Group(); root.add(bod);
+  const plush = new Map(), pm = (c) => { if (!plush.has(c)) { const white = c === '#ffffff' || c === '#f7f7f5'; plush.set(c, new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: white ? 0.34 : 0.16 })); } return plush.get(c); }; // 인형처럼 은은하게 밝은 재질
+  const mk = (geo, c, x, y, z, p = bod, sh = false) => { const m = new THREE.Mesh(geo, pm(c)); m.position.set(x, y, z); m.castShadow = sh; p.add(m); return m; }; // 그림자는 몸통·귀만
+  const capg = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 12), SG = new Map(), sg = (r) => { if (!SG.has(r)) SG.set(r, new THREE.SphereGeometry(r, 12, 9)); return SG.get(r); };
+  const soft = (r, sx, sy, sz, c, x, y, z, p = bod) => { const m = mk(sg(r), c, x, y, z, p); m.scale.set(sx, sy, sz); return m; };
+  mk(capg(0.44, 0.48), color, 0, 0.82, 0, bod, true).scale.set(1, 1, 0.82); // 강낭콩 몸
+  const ears = [-1, 1].map((sd) => { const p = new THREE.Group(); p.position.set(sd * 0.21, 1.4, -0.03); p.rotation.z = sd * -0.14; bod.add(p); mk(capg(0.13, 0.26), color, 0, 0.21, 0, p, true); return p; });
+  soft(1, 0.3, 0.27, 0.09, belly, 0, 0.66, 0.29); // 구름 배 + 구름 볼
+  [[-0.09, 0.71], [0.01, 0.75], [0.1, 0.7], [0.12, 0.56]].forEach(([x, y], i) => soft(i === 3 ? 0.05 : 0.07, 1, 0.7, 0.4, '#ffffff', x, y, 0.37));
+  for (const sd of [-1, 1]) [[0, 0, 0.05], [0.055, 0.025, 0.042], [-0.05, 0.02, 0.04]].forEach(([dx, dy, r]) => { soft(r, 1, 0.78, 0.4, '#ffffff', sd * (0.215 + dx), 1.06 + dy, 0.322 - Math.abs(dx) * 0.5).rotation.y = sd * 0.45; });
+  for (const sd of [-1, 1]) { soft(0.045, 0.85, 1.2, 0.5, '#1d1d22', sd * 0.13, 1.17, 0.326); soft(0.014, 1, 1, 1, '#ffffff', sd * 0.13 + 0.015, 1.2, 0.346); } // 얼굴
+  soft(0.02, 1, 0.8, 0.6, nose, 0, 1.11, 0.368);
+  mk(new THREE.CircleGeometry(0.06, 14, Math.PI, Math.PI), '#e2503f', 0, 1.075, 0.374);
+  mk(new THREE.TorusGeometry(0.06, 0.008, 4, 14, Math.PI), '#7a2a24', 0, 1.075, 0.375).rotation.z = Math.PI;
+  const arms = [-1, 1].map((sd) => { const p = new THREE.Group(); p.position.set(sd * 0.41, 0.92, 0.05); p.rotation.z = sd * 0.7; bod.add(p); mk(capg(0.105, 0.14), color, 0, -0.13, 0, p); return p; });
+  const legs = [-1, 1].map((sd) => { const p = new THREE.Group(); p.position.set(sd * 0.17, 0.3, 0.03); bod.add(p); mk(capg(0.125, 0.08), color, 0, -0.13, 0.03, p); return p; });
+  const wings = [-1, 1].map((sd) => { const p = new THREE.Group(); p.position.set(sd * 0.2, 1.0, -0.3); bod.add(p); [[0.12, 0.04, 0.15], [0.25, 0, 0.13], [0.35, -0.07, 0.1]].forEach(([x, y, r], i) => soft(r, 1, 0.6, 0.28, i === 2 ? wingTip : '#f7f7f5', sd * x, y, -0.02 * i, p)); return p; });
+  if (side < 0) { // 푸르미: 초록 거북 등 가방
+    soft(0.3, 1, 1.08, 0.48, '#5fb46a', 0, 0.84, -0.36); soft(0.24, 1, 1.0, 0.3, '#7cc98a', 0, 0.86, -0.46);
+    for (const sd of [-1, 1]) { const st = mk(new THREE.BoxGeometry(0.07, 0.42, 0.03), '#3f8a4a', sd * 0.21, 0.98, 0.29); st.rotation.x = -0.25; st.rotation.z = sd * 0.1; }
+  } else { // 맑음이: 노란 크로스백
+    const a = new THREE.Vector3(-0.27, 1.16, 0.27), b = new THREE.Vector3(0.33, 0.56, 0.29), mid = a.clone().add(b).multiplyScalar(0.5);
+    mk(new THREE.CylinderGeometry(0.018, 0.018, a.distanceTo(b), 6), '#2b2b2b', mid.x, mid.y, mid.z).rotation.z = Math.atan2(b.x - a.x, a.y - b.y);
+    mk(new THREE.BoxGeometry(0.28, 0.19, 0.11), '#f2c14e', 0.36, 0.5, 0.27).rotation.z = -0.15;
+    mk(new THREE.BoxGeometry(0.29, 0.08, 0.115), '#e0a526', 0.36, 0.57, 0.272).rotation.z = -0.15; mk(new THREE.BoxGeometry(0.04, 0.04, 0.02), '#7a5a1e', 0.355, 0.54, 0.335);
+  }
+  root.scale.setScalar(0.8);
+  const m = { name, side, root, arms, wings, legs, ears, pos: root.position, heading: 0, jump: 0, moving: false };
+  addTag(name, m.pos, 1.75, { cls: 'mascot' }).el.style.setProperty('--mc', side < 0 ? '#4f9fdc' : '#e8788a');
   return m;
 }
-const mascots = [makeMascot({ kind: 'cloud', color: '#ffffff', name: '뭉게', side: -1 }), makeMascot({ kind: 'drop', color: '#5fc8ff', name: '방울이', side: 1 })];
+const mascots = [makeMascot({ color: '#79b9ea', belly: '#dceffc', nose: '#6a5bb5', wingTip: '#eef4fb', name: '푸르미', side: -1 }), makeMascot({ color: '#f39aa5', belly: '#fde0e4', nose: '#e86b80', wingTip: '#f9d3da', name: '맑음이', side: 1 })];
 mascots[0].pos.set(-1.5, 0, 3.7); mascots[1].pos.set(1.5, 0, 3.3);
 
 /* =========================================================
@@ -1298,7 +1314,7 @@ function talk(name, pages, btns) { dlg = { name, pages: [].concat(pages), i: 0, 
 function intro(who, easy, more, label, start) { const go = { label, primary: true, onClick: start }; talk(who, easy, [{ label: '자세히 알려 줘', onClick: () => talk(who, more, [go]) }, go]); } // 쉬운 말 먼저, 숫자와 기준은 '자세히'에서
 function renderDlg() {
   const d = dlg, last = d.i >= d.pages.length - 1, box = $('#dlgBtns');
-  $('#dialog').hidden = false; $('#dlgName').textContent = d.name; $('#dlgName').style.background = { 뭉게: '#3d8fd6', 방울이: '#e2607a', 박사님: '#7a5ec4' }[d.name] || ''; $('#dlgText').innerHTML = d.pages[d.i];
+  $('#dialog').hidden = false; $('#dlgName').textContent = d.name; $('#dlgName').style.background = { 푸르미: '#3d8fd6', 맑음이: '#e2607a', 박사님: '#7a5ec4' }[d.name] || ''; $('#dlgText').innerHTML = d.pages[d.i];
   const list = last ? d.btns : [{ label: `다음 (${d.i + 1}/${d.pages.length})`, primary: true, next: true }];
   box.innerHTML = ''; box.classList.toggle('stack', last && d.btns.some((b) => b.label.length > 12));
   list.forEach((b) => {
@@ -1451,7 +1467,7 @@ const SRC = [
     q: '흙더미에서 <b>먼지가 풀풀</b> 날려요. 어떻게 할까요?',
     opts: [{ t: '방진덮개를 덮고 물 뿌리기', ok: 1 }, { t: '빨리 끝내게 그대로 공사하기', say: '날림(비산)먼지는 그대로 이웃의 숨으로 들어가요. 저감 조치는 꼭 지켜야 해요.' }],
     fact: '공사장은 <b>방진덮개, 적재함 밀폐, 물 뿌리기</b>로 날림먼지를 줄여요. 고농도 때는 공사시간을 조정하고 <b>노후 건설기계</b> 사용도 제한해요.' },
-  { k: 3, ico: '🧹', name: '도로 먼지', who: '방울이', x: 27, z: -9.8, tag: [27, -13.4, 2.8],
+  { k: 3, ico: '🧹', name: '도로 먼지', who: '맑음이', x: 27, z: -9.8, tag: [27, -13.4, 2.8],
     q: '차가 지나갈 때마다 도로에 쌓인 먼지가 <b>다시 날려</b>(재비산먼지). 어떻게 할까?',
     opts: [{ t: '도로청소차 부르기', ok: 1 }, { t: '마른 빗자루로 쓸기', say: '마른 채로 쓸면 먼지가 더 날려. 물을 뿌리거나 빨아들이는 <b>청소차</b>가 필요해!' }],
     fact: '계절관리제 기간에는 교통량이 많은 도로를 <b>하루 2회 이상</b> 청소하고, 비상저감조치 때는 더 늘려요.' },
@@ -1493,7 +1509,7 @@ function missionDone(i, stars, sub, learn) {
 }
 function finale() {
   SFX.fanfare(); confetti();
-  talk('뭉게', [`다섯 가지 체험을 모두 마쳤어! ${esc(state.name || '지킴이')} 덕분에 마을 하늘이 이렇게 맑아졌어.`, '계절관리제는 <b>매년 12월 1일부터 이듬해 3월 31일까지</b> 돌아와. 올겨울에도 오늘 배운 걸 꼭 실천해 줘!'], [{ label: '성적표 보기', primary: true, onClick: showReport }]);
+  talk('푸르미', [`다섯 가지 체험을 모두 마쳤어! ${esc(state.name || '지킴이')} 덕분에 마을 하늘이 이렇게 맑아졌어.`, '계절관리제는 <b>매년 12월 1일부터 이듬해 3월 31일까지</b> 돌아와. 올겨울에도 오늘 배운 걸 꼭 실천해 줘!'], [{ label: '성적표 보기', primary: true, onClick: showReport }]);
 }
 
 /* 성적표와 인증서 */
@@ -1740,7 +1756,7 @@ function playHq(id, e) { // id: lab·road·room·plant·town, e: 이 게임이 �
 addEventListener('message', (ev) => {
   if (ev.origin !== location.origin || !ev.data || ev.data.src !== 'hq' || !frameOn) return; const { f, id, e } = frameOn, d = ev.data; f.remove(); frameOn = null; window.focus();
   if (d.stars == null) { if (id === 'arcade') { save(); refreshHud(); } return; } // 그냥 나옴 (오락기는 최고 점수로 배지 확인)
-  if (!d.stars) return talk('뭉게', ['아깝다! 한 번 더 해 보면 별을 딸 수 있을 거야.'], [{ label: '나중에' }, { label: '다시 하기', primary: true, onClick: () => playHq(id, e) }]);
+  if (!d.stars) return talk('푸르미', ['아깝다! 한 번 더 해 보면 별을 딸 수 있을 거야.'], [{ label: '나중에' }, { label: '다시 하기', primary: true, onClick: () => playHq(id, e) }]);
   if (e >= 0) return missionDone(e, d.stars, d.stat || '', d.facts || []);
   state.bonus = state.bonus || {}; state.bonus[id] = Math.max(state.bonus[id] || 0, d.stars); save(); SFX.ok(); cheer(player.P); toast(`🎮 ${d.head || '미니게임'} · ${'★'.repeat(d.stars)}`, 3600);
 });
@@ -1769,7 +1785,7 @@ function refreshHud() {
   $('#orbN').textContent = `${state.orbs.length}/${ORBS.length}`; $('#popN').textContent = state.pops;
   $('#mChip').textContent = `${doneN()}/${N_EXP}`;
   $('#months').innerHTML = EXP_ORDER.map((i) => `<span class="${state.done[i] ? 'on' : ''}" title="${EXP[i]}">${M_ICON[i]}<small>${state.done[i] ? '★'.repeat(state.stars[i]) : EXP[i]}</small></span>`).join('');
-  $('#objText').innerHTML = !state.intro ? '뭉게의 이야기를 들어 보세요'
+  $('#objText').innerHTML = !state.intro ? '푸르미의 이야기를 들어 보세요'
     : certOk() && !state.certShot ? `미션 ${doneN()}개 완료! · <b>📸 인증샷 포토존</b>에서 인증샷을 찍어요<br><small>길동무에게 말을 걸면 데려다줘요</small>`
     : doneN() === N_EXP ? '다섯 가지 체험 완료! 다시 도전해 별을 모으거나 구슬·먼지몬·하늘멍을 즐겨 보세요'
     : (() => { const nx = nextTask(); return `다음 할 일 · <b>${M_ICON[nx.e]} ${nx.name}</b>${nx.e === 3 ? ` (${solved}/5)` : ''}<br><small>길동무에게 말을 걸면 데려다줘요</small>`; })();
@@ -2141,12 +2157,12 @@ function runHud() { let h = ''; for (let i = 0; i < 5; i++) h += run.hp >= (i + 
 function runSay(html) { $('#runSay').innerHTML = html; }
 function runHit(n) {
   run.hp -= n; SFX.bad(); const f = $('#flash'); f.classList.remove('hurt'); void f.offsetWidth; f.classList.add('hurt'); setTimeout(() => f.classList.remove('hurt'), 450);
-  if (run.hp <= 0) { run.faint++; run.hp = 4; toast('콜록콜록! 먼지를 너무 많이 마셨어요. 방울이가 물을 줘서 ❤️ 두 개를 되찾았어요'); }
+  if (run.hp <= 0) { run.faint++; run.hp = 4; toast('콜록콜록! 먼지를 너무 많이 마셨어요. 맑음이가 물을 줘서 ❤️ 두 개를 되찾았어요'); }
   runHud();
 }
 function actM3() {
-  if (state.done[2]) return talk('방울이', ['심부름 대작전, 한 번 더 해 볼까?'], [{ label: '괜찮아' }, { label: '행동 릴레이', onClick: () => playHq('town', 2) }, { label: '심부름 다시', primary: true, onClick: playM3 }]);
-  talk('방울이', [
+  if (state.done[2]) return talk('맑음이', ['심부름 대작전, 한 번 더 해 볼까?'], [{ label: '괜찮아' }, { label: '행동 릴레이', onClick: () => playHq('town', 2) }, { label: '심부름 다시', primary: true, onClick: playM3 }]);
+  talk('맑음이', [
     '오늘은 초미세먼지가 <b>매우 나쁨</b>이야. 이런 날엔 <b>밖에 나가는 걸 줄이는 게</b> 첫째! 그런데 공기청정기 필터가 다 돼서, 연구소 박사님께 꼭 받아 와야 해.',
     '건강을 지키면서 다녀오자. ❤️는 다섯 개! <b>먼지 구름</b>은 돌아서 가고, 쫓아오는 <b>먼지몬</b>은 피하고, 💧물과 🍊귤을 만나면 챙겨. 구름 속에서 뛰면 숨이 가빠져서 먼지를 더 마시니까 조심!',
   ], [{ label: '집 안 행동 릴레이', onClick: () => playHq('town', 2) }, { label: '심부름 출발!', primary: true, onClick: playM3 }]);
@@ -2249,7 +2265,7 @@ let envRT = null, envKey = '', envT = 0;
 canvas.addEventListener('webglcontextrestored', () => { envKey = ''; envT = 0; });
 function updateEnv(dt) { // 유리·물·금속에 하늘이 비치고, 그늘에도 하늘빛이 돎. 하늘 색이 바뀌었을 때만 다시 만듦
   if ((envT -= dt) > 0) return; const u = skyU, key = [u.uH.value.getHex() >> 2 & 0x3f3f3f, u.uZ.value.getHex() >> 2 & 0x3f3f3f, Math.round(u.uGlow.value * 8), Math.round(u.uSun.value.y * 12)].join();
-  if (key === envKey) { envT = 0.4; return; } envKey = key; envT = isTouch ? 3 : 1.2;
+  if (key === envKey) { envT = 0.4; return; } envKey = key; envT = gfx.level !== 'high' ? 10 : isTouch ? 3 : 1.2; // 가벼운 단계에서는 10초에 한 번만
   const rt = pmrem.fromScene(envScene, 0, 1, 1000); scene.environment = rt.texture; if (envRT) envRT.dispose(); envRT = rt;
 }
 
@@ -2295,13 +2311,18 @@ function renderFrame(cam = camera) {
     renderer.setRenderTarget(FX.rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(FX.scene, FX.cam);
   } else renderer.render(scene, cam);
 }
-const gfx = { level: 'high', map: !isTouch, locked: false, slow: 0, n: 0, acc: 0 };
-try { const g = localStorage.getItem(KEY + '-gfx'); if (g === 'low' || g === 'high') { gfx.level = g; gfx.locked = true; } const m = localStorage.getItem(KEY + '-map'); if (m) gfx.map = m === '1'; const md = localStorage.getItem(KEY + '-mood'); if (md && md in MOODS) meong.mood = md; } catch (e) { /* ignore */ }
+const weakPhone = isTouch && (navigator.deviceMemory || 8) <= 2; // 메모리가 아주 적은 폰만 처음부터 가볍게 (나머지는 버벅이면 저절로 내려감)
+const gfx = { level: weakPhone ? 'low' : 'high', map: !isTouch, locked: false, slow: 0, n: -60, acc: 0, sh: 0 }, liteMeshes = []; // liteMeshes: '아주 가볍게'에서 수를 줄일 것 [mesh, 원래 수]
+try { const g = localStorage.getItem(KEY + '-gfx'); if (g === 'low' || g === 'high' || g === 'min') { gfx.level = g; gfx.locked = true; } const m = localStorage.getItem(KEY + '-map'); if (m) gfx.map = m === '1'; const md = localStorage.getItem(KEY + '-mood'); if (md && md in MOODS) meong.mood = md; } catch (e) { /* ignore */ }
 const keep = (k, v) => { try { localStorage.setItem(KEY + k, v); } catch (e) { /* ignore */ } };
-function setMood(m) { meong.mood = m; keep('-mood', m); }
-function applyGfx() {
-  FX.on = FX.ok && gfx.level === 'high';
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfx.level === 'high' ? (isTouch ? 1.5 : 2) : 1.25)); renderer.setSize(innerWidth, innerHeight, false);
+function setMood(m) { meong.mood = m; keep('-mood', m); envT = Math.min(envT, 1.5); }
+function applyGfx() { // 선명하게(high) · 가볍게(low: 후처리 끔, 낮은 해상도, 그림자는 3프레임에 한 번) · 아주 가볍게(min: 그림자 끔, 풀·꽃 줄임)
+  const hi = gfx.level === 'high', min = gfx.level === 'min';
+  FX.on = FX.ok && hi;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, hi ? (isTouch ? 1.5 : 2) : min ? 0.85 : 1.1)); renderer.setSize(innerWidth, innerHeight, false);
+  sun.castShadow = !min; renderer.shadowMap.autoUpdate = hi; renderer.shadowMap.needsUpdate = true;
+  const sz = hi ? (isTouch ? 1024 : 2048) : 512; if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  for (const [m, n] of liteMeshes) { m.count = min ? Math.ceil(n * 0.4) : n; m.boundingSphere = null; }
   $('#mini').hidden = !gfx.map;
 }
 
@@ -2364,11 +2385,11 @@ const onGrass = (x, z) => !(z < -9.6 && z > -20.6) && Math.hypot(x, z - 3) > 8.6
 { const N = 1300, im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.1, 0.5, 4), new THREE.MeshLambertMaterial(), N), d = new THREE.Object3D(), cc = new THREE.Color(); let n = 0;
   for (let k = 0; k < 900 && n < N - 5; k++) { const cx = rand(-48, 48), cz = rand(-32, 38); if (!onGrass(cx, cz)) continue; const tint = pick(['#9ad65f', '#8ccb55', '#a6dc6c', '#b4e27a']);
     for (let j = 0; j < 5; j++) { d.position.set(cx + rand(-0.4, 0.4), 0.2, cz + rand(-0.4, 0.4)); d.rotation.set(rand(-0.3, 0.3), rand(0, 6), rand(-0.3, 0.3)); d.scale.set(rand(0.7, 1.4), rand(0.6, 1.6), rand(0.7, 1.4)); d.updateMatrix(); im.setMatrixAt(n, d.matrix); im.setColorAt(n, cc.set(tint)); n++; } }
-  im.count = n; im.receiveShadow = true; scene.add(im);
+  im.count = n; im.receiveShadow = true; scene.add(im); liteMeshes.push([im, n]);
   const F2 = 320, fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 6, 5), new THREE.MeshLambertMaterial(), F2); let m = 0;
   for (let k = 0; k < 400 && m < F2 - 7; k++) { const cx = rand(-40, 40), cz = rand(-8, 30); if (!onGrass(cx, cz)) continue; const tint = pick(['#ffffff', '#ffd166', '#ff9fb5', '#c9a3ff', '#ff8a5c']);
     for (let j = 0, q = 3 + Math.floor(rand(0, 4)); j < q; j++) { d.position.set(cx + rand(-0.7, 0.7), 0.3, cz + rand(-0.7, 0.7)); d.rotation.set(0, 0, 0); d.scale.setScalar(rand(0.8, 1.3)); d.updateMatrix(); fl.setMatrixAt(m, d.matrix); fl.setColorAt(m, cc.set(tint)); m++; } }
-  fl.count = m; scene.add(fl); }
+  fl.count = m; scene.add(fl); liteMeshes.push([fl, m]); }
 
 /* ---------- 건물 꾸미기: 둥근 지붕 · 아치 창 · 동그란 아이콘 간판 · 창가 꽃상자 ---------- */
 { const glassM = rMat('#bfe3f5', RK.PLAIN, { roughness: 0.15, envMapIntensity: 1.4 }), frameM = rMat('#fffaf0');
@@ -2395,7 +2416,7 @@ const onGrass = (x, z) => !(z < -9.6 && z > -20.6) && Math.hypot(x, z - 3) > 8.6
   pts.forEach(([x, z, r], i) => { d.position.set(x, r * 0.5, z); d.rotation.set(0, rand(0, 6), 0); d.scale.set(r * 1.15, r * 0.82, r * 1.15); d.updateMatrix(); bm.setMatrixAt(i, d.matrix);
     const tint = pick(['#ffffff', '#ffd45c', '#ff9fb8', '#b9a4ff', '#8fb8ff', '#ffb37a']);
     for (let j = 0; j < PER; j++) { const a = rand(0, 6.28), e = rand(0.2, 1.25); d.position.set(x + Math.cos(a) * Math.sin(e) * r * 1.12, r * 0.5 + Math.cos(e) * r * 0.82, z + Math.sin(a) * Math.sin(e) * r * 1.12); d.rotation.set(0, 0, 0); d.scale.setScalar(rand(0.8, 1.45)); d.updateMatrix(); fm.setMatrixAt(n, d.matrix); fm.setColorAt(n++, cc.set(tint)); } });
-  bm.castShadow = true; bm.receiveShadow = true; scene.add(bm, fm); }
+  bm.castShadow = true; bm.receiveShadow = true; scene.add(bm, fm); liteMeshes.push([fm, n]); }
 
 /* ---------- 공기에 반응하는 것들 ---------- */
 // 구름 그림자: 맑은 날에만 땅 위로 천천히 지나감
@@ -2462,6 +2483,7 @@ function takePhoto() {
   const cam = new THREE.PerspectiveCamera(30, W / H, 0.3, 500); cam.position.set(p.x + 0.4, 2.3, p.z + 8.6); cam.lookAt(p.x, 0.8, p.z);
   const pr = renderer.getPixelRatio(), mk = marker.visible, hid = [...orbs, ...mons].map((o) => o.g).filter((g) => g.visible); marker.visible = false; tapRing.visible = false; hid.forEach((g) => (g.visible = false)); // 구슬·먼지몬이 얼굴을 가리지 않게 잠깐 숨김
   renderer.setPixelRatio(1); renderer.setSize(W, H, false); if (FX.ok) { FX.mat.uniforms.uBlur.value = 0.5; FX.mat.uniforms.uFocus.value = 0.42; }
+  mascots.forEach((m) => { m.jump = 0; m.legs.forEach((l) => (l.rotation.x = 0)); m.ears.forEach((e) => (e.rotation.x = 0)); }); renderer.shadowMap.needsUpdate = true;
   renderFrame(cam);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.drawImage(canvas, 0, 0, W, H);
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); marker.visible = mk; tapRing.visible = true; hid.forEach((g) => (g.visible = true)); renderFrame();
@@ -2540,20 +2562,21 @@ function openPhotoZone() {
   const n = doneN(), need = CERT_NEED;
   if (!certOk()) return talk('포토존', [`여기는 <b>인증샷 포토존</b>이에요! 체험을 <b>${need}가지</b> 마치면 <b>미션 완료 인증샷</b>(도장·확인 코드)을 찍을 수 있어요. 지금 <b>${n}/${need}</b>.`, '지금은 기념사진을 찍을 수 있어요.'], [{ label: '나중에' }, { label: '기념사진 찍기', primary: true, onClick: () => setTimeout(() => shootZone(false), 120) }]);
   const ask = () => openModal(`<div class="q-head"><b>📸 미션 완료 인증샷</b></div><p class="q-lead" style="margin:10px 0">사진에 들어갈 이름을 적어 주세요. (8자까지)</p><label class="field"><span>이름</span><input id="pzName" maxlength="8" placeholder="지킴이" autocomplete="off"></label><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="pzNo">취소</button><button class="btn primary" id="pzGo">찰칵!</button></div>`);
-  talk('포토존', [`체험 <b>${n}가지</b>를 마쳤네요! 축하해요, <b>${esc(state.name || '지킴이')}</b>! 뭉게·방울이와 함께 <b>미션 완료 인증샷</b>을 찍어요.`], [{ label: '나중에' }, { label: '인증샷 찍기', primary: true, onClick: () => setTimeout(() => { if (state.name) return shootZone(true); ask(); $('#pzName').focus(); $('#pzNo').onclick = () => { SFX.click(); closeModal(); }; $('#pzGo').onclick = () => { const v = $('#pzName').value.trim().slice(0, 8); state.name = v || '지킴이'; save(); buildPlayer(); closeModal(); setTimeout(() => shootZone(true), 150); }; }, 120) }]);
+  talk('포토존', [`체험 <b>${n}가지</b>를 마쳤네요! 축하해요, <b>${esc(state.name || '지킴이')}</b>! 푸르미·맑음이와 함께 <b>미션 완료 인증샷</b>을 찍어요.`], [{ label: '나중에' }, { label: '인증샷 찍기', primary: true, onClick: () => setTimeout(() => { if (state.name) return shootZone(true); ask(); $('#pzName').focus(); $('#pzNo').onclick = () => { SFX.click(); closeModal(); }; $('#pzGo').onclick = () => { const v = $('#pzName').value.trim().slice(0, 8); state.name = v || '지킴이'; save(); buildPlayer(); closeModal(); setTimeout(() => shootZone(true), 150); }; }, 120) }]);
 }
 let pzUrl = '', pzKind = 'visit';
 function shootZone(cert) {
   if (busy() || !player.P) return;
   const W = 1080, H = 1350, PH = 1010, R = player.P, sx = PZ.x, sz = PZ.z + 1.45;
-  // 자리 잡기: 가운데 나, 양옆 뭉게·방울이. 모두 카메라를 봄
+  // 자리 잡기: 가운데 나, 양옆 푸르미·맑음이. 모두 카메라를 봄
   player.pos.set(sx, 0, sz); player.heading = 0; R.root.position.copy(player.pos); R.root.rotation.set(0, 0, 0); R.body.rotation.set(0, 0, 0); R.body.position.y = 0; R.body.scale.set(1, 1, 1); R.head.rotation.set(0, 0, 0);
   R.legL.rotation.x = R.legR.rotation.x = 0; if (R.kneeL) { R.kneeL.rotation.x = R.kneeR.rotation.x = 0.04; R.elbL.rotation.x = R.elbR.rotation.x = -0.18; } R.armL.rotation.set(-2.85, 0, -0.75); R.armR.rotation.set(-2.85, 0, 0.75); // 두 손 번쩍, 얼굴을 가리지 않게 벌려서 (미션 완료!)
   if (!cert) R.armL.rotation.set(0, 0, -0.2);
-  mascots.forEach((m, i) => { m.pos.set(sx + (i ? 1.25 : -1.25), 0.35, sz + 0.15); m.heading = m.root.rotation.y = i ? -0.25 : 0.25; m.moving = false; m.jump = 0; m.arms.forEach((a, k) => (a.rotation.z = (k ? 1 : -1) * 2.3)); });
+  mascots.forEach((m, i) => { m.pos.set(sx + (i ? 1.25 : -1.25), 0, sz + 0.15); m.heading = m.root.rotation.y = i ? -0.25 : 0.25; m.moving = false; m.jump = 0; m.arms.forEach((a, k) => (a.rotation.z = (k ? 1 : -1) * 2.3)); });
   const cam = new THREE.PerspectiveCamera(34, W / PH, 0.3, 500); cam.position.set(sx, 1.75, sz + 7.4); cam.lookAt(sx, 1.55, PZ.z);
   const pr = renderer.getPixelRatio(), mk = marker.visible, hid = [...orbs, ...mons].map((o) => o.g).filter((g) => g.visible); marker.visible = false; tapRing.visible = false; hid.forEach((g) => (g.visible = false));
   renderer.setPixelRatio(1); renderer.setSize(W, PH, false); const fb = FX.ok ? [FX.mat.uniforms.uBlur.value, FX.mat.uniforms.uFocus.value] : null; if (FX.ok) { FX.mat.uniforms.uBlur.value = 0.25; FX.mat.uniforms.uFocus.value = 0.5; }
+  mascots.forEach((m) => { m.jump = 0; m.legs.forEach((l) => (l.rotation.x = 0)); m.ears.forEach((e) => (e.rotation.x = 0)); }); renderer.shadowMap.needsUpdate = true;
   renderFrame(cam);
   const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); g.drawImage(canvas, 0, 0, W, PH);
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); if (fb) { FX.mat.uniforms.uBlur.value = fb[0]; FX.mat.uniforms.uFocus.value = fb[1]; } marker.visible = mk; tapRing.visible = true; hid.forEach((o) => (o.visible = true)); renderFrame();
@@ -2615,8 +2638,8 @@ function openSettings() {
   openModal(`<div class="q-head"><b>⚙️ 설정</b></div><div style="margin-top:8px">`
     + row('효과음', 'snd', [[1, '켜기'], [0, '끄기']], SFX.muted ? 0 : 1) + row('배경음악', 'bgm', [[1, '켜기'], [0, '끄기']], SFX.bgmOn ? 1 : 0)
     + row('시간대', 'mood', [['day', '낮'], ['sunset', '노을'], ['night', '밤']], meong.mood)
-    + row('그래픽', 'gfx', [['high', '선명하게'], ['low', '가볍게']], gfx.level) + row('미니맵', 'map', [[1, '보이기'], [0, '숨기기']], gfx.map ? 1 : 0)
-    + `</div><p class="fine" style="text-align:left">${FX.ok ? '‘선명하게’는 초점 밖을 살짝 흐리게 하고 공기질에 따라 색을 보정해요. 화면이 버벅이면 ‘가볍게’로 바꿔 보세요.' : '이 기기에서는 가벼운 그래픽으로만 보여요.'}</p><div class="row" style="margin-top:12px"><button class="btn" id="setHome">처음 화면으로</button></div>`);
+    + row('그래픽', 'gfx', [['high', '선명하게'], ['low', '가볍게'], ['min', '아주 가볍게']], gfx.level) + row('미니맵', 'map', [[1, '보이기'], [0, '숨기기']], gfx.map ? 1 : 0)
+    + `</div><p class="fine" style="text-align:left">${FX.ok ? '‘선명하게’는 초점 밖을 살짝 흐리게 하고 공기질에 따라 색을 보정해요. 화면이 버벅이면 ‘가볍게’, 그래도 느리면 그림자와 풀을 줄이는 ‘아주 가볍게’로 바꿔 보세요. 느린 기기에서는 저절로 가벼워져요.' : '이 기기에서는 가벼운 그래픽으로만 보여요.'}</p><div class="row" style="margin-top:12px"><button class="btn" id="setHome">처음 화면으로</button></div>`);
   sheet.querySelectorAll('[data-set]').forEach((box) => (box.onclick = (e) => {
     const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v, id = box.dataset.set; SFX.tick();
     if (id === 'snd') { if ((v === '0') !== SFX.muted) SFX.toggle(); }
@@ -2633,7 +2656,7 @@ function openSettings() {
 const _p = new THREE.Vector3();
 function updateWorldFx(dt) {
   const cl = clarity(), day = 1 - nightK, p = player.pos;
-  for (const t of trees) { t.top.rotation.z = Math.sin(T * 1.1 + t.seed) * 0.035; t.top.rotation.x = Math.cos(T * 0.9 + t.seed * 1.3) * 0.028; }
+  if (gfx.level === 'high') for (const t of trees) { t.top.rotation.z = Math.sin(T * 1.1 + t.seed) * 0.035; t.top.rotation.x = Math.cos(T * 0.9 + t.seed * 1.3) * 0.028; }
   // 밤 불빛 · 별 · 해와 달
   lampMat.emissiveIntensity = nightK * 1.6; lampSprite.opacity = nightK * 0.85; poolMat.opacity = nightK * 0.42; cityMat.emissiveIntensity = nightK * 1.1; for (const m of nightMats) m.emissiveIntensity = nightK * 0.9;
   stars.material.opacity = nightK * 0.95; stars.visible = nightK > 0.03; stars.position.set(camera.position.x, 0, camera.position.z);
@@ -2663,7 +2686,10 @@ function updateWorldFx(dt) {
     u.uFocus.value += (clamp(f, 0.2, 0.8) - u.uFocus.value) * Math.min(1, dt * 4); u.uBlur.value += (b - u.uBlur.value) * Math.min(1, dt * 3); }
   // 미니맵 · 기기가 힘들어하면 가볍게
   if (gfx.map && started && (miniT -= dt) <= 0) { miniT = 0.2; drawMini(); }
-  if (started && gfx.level === 'high' && !gfx.locked && !document.hidden && document.hasFocus()) { gfx.acc += dt; if (++gfx.n >= 150) { const slow = gfx.acc / gfx.n > 0.037; gfx.n = 0; gfx.acc = 0; if (!slow) gfx.slow = 0; else if (++gfx.slow >= 2) { gfx.level = 'low'; applyGfx(); toast('화면을 가볍게 바꿨어요. ⚙️ 설정에서 되돌릴 수 있어요'); } } }
+  if (!renderer.shadowMap.autoUpdate && sun.castShadow && ++gfx.sh % 3 === 0) renderer.shadowMap.needsUpdate = true; // 가볍게: 그림자는 3프레임에 한 번만 다시 그림
+  if (started && gfx.level !== 'min' && !gfx.locked && !document.hidden && document.hasFocus()) { // 버벅이면 한 단계씩 저절로 가볍게 (3초씩 두 번 연속 느릴 때)
+    if (++gfx.n > 0) gfx.acc += dt;
+    if (gfx.n >= 90) { const slow = gfx.acc / gfx.n > (gfx.level === 'high' ? 0.037 : 0.045); gfx.n = 0; gfx.acc = 0; if (!slow) gfx.slow = 0; else if (++gfx.slow >= 2) { gfx.slow = 0; gfx.n = -60; gfx.level = gfx.level === 'high' ? 'low' : 'min'; applyGfx(); toast(gfx.level === 'low' ? '화면을 가볍게 바꿨어요. ⚙️ 설정에서 되돌릴 수 있어요' : '화면을 아주 가볍게 바꿨어요. ⚙️ 설정에서 되돌릴 수 있어요'); } } }
 }
 applyGfx();
 
@@ -2866,6 +2892,7 @@ function updateMascots(dt, t) {
     m.pos.y = (m.moving ? Math.abs(Math.sin(t * 9 + i)) * 0.2 : Math.abs(Math.sin(t * 1.6 + i * 1.7)) * 0.03) + (m.jump > 0 ? Math.sin((1 - m.jump) * Math.PI) * 0.7 : 0);
     m.wings.forEach((w, k) => (w.rotation.y = (k ? -1 : 1) * Math.sin(t * (m.moving ? 14 : 3) + i) * 0.3));
     m.arms.forEach((a, k) => (a.rotation.z = (k ? 1 : -1) * (m.jump > 0 ? 2.3 : 0.7 + Math.sin(t * 3 + k) * 0.08)));
+    m.legs.forEach((l, k) => (l.rotation.x = m.moving ? Math.sin(t * 12 + k * Math.PI) * 0.6 : 0)); m.ears.forEach((e, k) => (e.rotation.x = Math.sin(t * (m.moving ? 9 : 2) + k + i) * (m.moving ? 0.16 : 0.05)));
   });
 }
 let visPm = F.start; // 화면에 보이는 농도: 체험을 마치면 천천히 따라 내려가서, 하늘이 걷히는 모습이 눈에 보임
@@ -2917,7 +2944,7 @@ function updateLabels() {
     if (vis) { _v.set(L.pos.x, (L.pos.y || 0) + L.dy, L.pos.z).project(camera); vis = _v.z < 1 && Math.abs(_v.x) < 1.2 && Math.abs(_v.y) < 1.2; }
     if (!vis) { if (!L.hid) { L.el.style.display = 'none'; L.hid = true; } continue; }
     if (L.hid) { L.el.style.display = ''; L.hid = false; }
-    L.el.style.transform = `translate(-50%,-100%) translate(${(((_v.x + 1) / 2) * w).toFixed(1)}px,${(((1 - _v.y) / 2) * h).toFixed(1)}px)`;
+    const lx = Math.round(((_v.x + 1) / 2) * w), ly = Math.round(((1 - _v.y) / 2) * h); if (lx !== L.lx || ly !== L.ly) { L.lx = lx; L.ly = ly; L.el.style.transform = `translate(-50%,-100%) translate(${lx}px,${ly}px)`; }
   }
 }
 function updateNear() {
@@ -2969,8 +2996,8 @@ $('#startBtn').onclick = () => {
   SFX.init(); state.name = nameIn.value.trim().slice(0, 8); save();
   if (startCz) { startCz.stop(); startCz = null; }
   started = true; $('#start').hidden = true; $('#hud').hidden = false; labelsEl.style.visibility = ''; buildPlayer(); refreshHud(); canvas.focus(); // 제목 화면의 맑은 마을에서 내 캐릭터 쪽으로 내려옴
-  if (!state.intro) talk('뭉게', [
-    `안녕, ${esc(state.name || '지킴이')}! 나는 <b>뭉게</b>, 옆은 <b>방울이</b>야. 여기는 <b>미세먼지 계절관리제</b>를 체험하는 마을이야.`,
+  if (!state.intro) talk('푸르미', [
+    `안녕, ${esc(state.name || '지킴이')}! 나는 <b>푸르미</b>, 옆은 <b>맑음이</b>야. 여기는 <b>미세먼지 계절관리제</b>를 체험하는 마을이야.`,
     '겨울과 봄에는 서풍이 불어오고, 공기가 한곳에 머물고, 난방도 늘어서 초미세먼지가 평소보다 짙어져. 그래서 <b>매년 12월 1일부터 이듬해 3월 31일까지</b> 넉 달 동안 평소보다 더 강하게 미세먼지를 줄이는 제도가 계절관리제야. 2019년에 시작했고, 그 덕분에 이 기간 농도가 <b>33 → 20㎍/㎥</b>로 내려갔어.',
     '그런데 지금 우리 마을은 이렇게 뿌예… 33㎍/㎥나 돼. <b>다섯 가지 체험</b>을 마음에 드는 것부터 하나씩 해 보자. 하나 마칠 때마다 하늘이 맑아지고, 다 하면 목표 <b>19㎍/㎥</b>! 처음이라면 동쪽 <b>🔬 미세먼지 연구소</b>부터 가 보면 좋아.',
   ], [{ label: '좋아!', primary: true, onClick: () => { state.intro = true; save(); refreshHud(); toast('📍 <b>바로 가기</b>에서 가고 싶은 곳을 고르면 알아서 걸어가요'); } }]);
