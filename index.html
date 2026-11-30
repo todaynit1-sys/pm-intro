@@ -450,6 +450,18 @@ kbd{display:inline-block;min-width:1.5em;padding:1px 5px;border-radius:5px;borde
   .gauge{width:150px}.g-face{font-size:22px}.g-num{font-size:26px}.g-unit{font-size:9px}.tools{max-width:150px}.icon-btn{height:36px;min-width:36px}#mini{width:150px;height:99px}
   .sg-num{font-size:64px}.scope{height:230px}.tile b{font-size:26px}
 }
+/* 이동측정차량 출동 (마을 화면 위에 지도를 겹쳐서 하는 체험) */
+#vanGame{position:fixed;inset:0;z-index:30;touch-action:none;-webkit-user-select:none;user-select:none}
+#vanCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vg-foot{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100vw - 20px));display:grid;gap:8px}
+.vg-tip{padding:9px 14px;border:2.5px solid var(--edge);border-radius:14px;background:var(--paper);color:var(--ink);font-size:13.5px;font-weight:700;line-height:1.5;min-height:60px;box-shadow:0 3px 0 var(--edge2)}
+.vg-btns{display:flex;gap:8px}.vg-btns .btn{flex:1}.vg-btns #vgX{flex:0 0 auto}
+@media (orientation:landscape) and (max-height:560px){.vg-foot{left:max(12px,env(safe-area-inset-left));transform:none;width:min(300px,36vw)}.vg-btns{flex-direction:column-reverse}#vanGame .dg-top{left:max(12px,env(safe-area-inset-left));transform:none}}
+.vg-parks{display:grid;gap:8px}
+.vg-park{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:11px 14px;border:2.5px solid var(--edge);border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:800;cursor:pointer;text-align:left;box-shadow:0 3px 0 var(--edge2)}
+.vg-park:hover{background:#fff3c4}.vg-park.no{opacity:.5}
+.vg-park b{font-family:var(--disp);font-weight:400;font-size:20px;min-width:32px;text-align:right}
+.vg-bar{height:12px;border-radius:99px;background:#efe6d2;overflow:hidden}.vg-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd465,#e0553a)}
 /* 먼지몬 막기 (마을 화면 위에 겹쳐서 하는 30초 게임) */
 #dustGame{position:fixed;inset:0;z-index:30;touch-action:none;-webkit-user-select:none;user-select:none}
 #dustCv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
@@ -544,6 +556,11 @@ kbd{display:inline-block;min-width:1.5em;padding:1px 5px;border-radius:5px;borde
 <div id="modal" hidden><div class="sheet card" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
 
+<div id="vanGame" hidden>
+  <canvas id="vanCv" aria-label="이동측정차량 출동 게임 화면. 산업단지 지도에서 측정차를 몰아 오염도가 높은 곳을 찾아요"></canvas>
+  <div class="dg-top"><div class="dg-pill"><span>오염도</span><b id="vgRead">0</b></div><div class="dg-pill"><span>남은 시간</span><b id="vgTime">60</b></div><div class="dg-pill"><span>점검</span><b id="vgChk">3</b></div></div>
+  <div class="vg-foot"><div class="vg-tip" id="vgTip" aria-live="polite"></div><div class="vg-btns"><button class="btn" id="vgX" type="button">그만하기</button><button class="btn primary" id="vgAct" type="button">🔎 점검할 사업장 고르기</button></div></div>
+</div>
 <div id="dustGame" hidden>
   <canvas id="dustCv" aria-label="먼지몬 막기 게임 화면. 몰려오는 먼지몬을 눌러서 잡아요"></canvas>
   <div class="dg-top"><div class="dg-pill"><b id="dgScore">0</b><span>점</span></div><div class="dg-pill dg-combo" id="dgCombo" hidden></div><div class="dg-pill"><span>남은 시간</span><b id="dgTime">30</b></div></div>
@@ -1309,7 +1326,7 @@ const tapRing = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 24), new THREE.
 let started = false, dlg = null, modalOpen = false, quizTimer = null;
 const meong = { on: false, kind: '', t: 0, left: 0, total: 0, mood: 'day', sayK: -1 }; // 쉬어 가기(하늘멍·마을멍) 상태
 const enf = { on: false }, cine = { on: false, t: 0, dur: 3.6 }; // 단속 카메라 체험 · 하늘이 걷히는 장면
-const busy = () => !started || !!dlg || modalOpen || meong.on || enf.on || cine.on || !!frameOn || dust.on;
+const busy = () => !started || !!dlg || modalOpen || meong.on || enf.on || cine.on || !!frameOn || dust.on || van.on;
 function talk(name, pages, btns) { dlg = { name, pages: [].concat(pages), i: 0, btns: btns && btns.length ? btns : [{ label: '확인', primary: true }] }; renderDlg(); }
 function intro(who, easy, more, label, start) { const go = { label, primary: true, onClick: start }; talk(who, easy, [{ label: '자세히 알려 줘', onClick: () => talk(who, more, [go]) }, go]); } // 쉬운 말 먼저, 숫자와 기준은 '자세히'에서
 function renderDlg() {
@@ -1636,7 +1653,7 @@ function dustUI() {
   $('#dgBar').style.width = `${clamp(dust.score / DUST_CLEAR, 0, 1) * 100}%`;
 }
 function startDust() {
-  if (!started || dust.on || meong.on || enf.on || run.on) return; if (modalOpen) closeModal();
+  if (!started || dust.on || van.on || meong.on || enf.on || run.on) return; if (modalOpen) closeModal();
   Object.assign(dust, { on: true, phase: 'count', t: 0, cd: 3.2, endT: 0, score: 0, popped: 0, combo: 0, maxCombo: 0, lastPop: -9, spawnT: 0.3, mons: [], parts: [], winds: 0 });
   dgEl.hidden = false; dustResize(); dustUI(); $('#dgTime').textContent = String(DUST_SEC); dustMsg('준비!', true);
 }
@@ -1751,6 +1768,102 @@ function finishDust() {
   $('#dgClose').onclick = () => { SFX.click(); closeModal(); }; $('#dgAgain').onclick = () => { SFX.click(); closeModal(); startDust(); };
 }
 
+/* =========================================================
+   이동측정차량 출동 — 수도권대기환경청의 '원스톱 감시·단속'을 따라 해 보는 보너스 체험
+   ① AI 분석으로 출동할 산업단지 고르기 ② 측정차를 몰며 오염도 재기(바람이 불어 가는 쪽이 높음) ③ 의심 사업장 점검
+   마을 화면 위에 지도 한 장을 겹쳐서 하고, 하는 동안 3D 마을은 멈춰요(느린 폰 배려). 이름·점수·오염도는 체험용 예시
+   ========================================================= */
+const van = { on: false }, vgEl = $('#vanGame'), vgCv = $('#vanCv'), vgc = vgCv.getContext('2d');
+const VG_FACT = ['도금 공장', '도장 공장', '주물 공장', '인쇄 공장', '화학 공장', '금속 공장', '플라스틱 공장', '섬유 공장', '고무 공장'], VG_ROOF = ['#79a8e0', '#ee7f63', '#5cc4ad', '#f2c14e', '#b39ddb', '#8fc45a', '#f59a3c', '#7fb7e6', '#e8937a'];
+const vgShuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function playVan() { // ① AI 분석: 점수가 가장 높은 산업단지로 출동
+  if (!started || van.on || dust.on || meong.on || enf.on || run.on) return;
+  const sc = vgShuffle([Math.round(rand(84, 96)), Math.round(rand(55, 70)), Math.round(rand(38, 52)), Math.round(rand(18, 34))]), parks = ['가람', '나래', '다솜', '라온'].map((n, i) => ({ n, s: sc[i] })), top = Math.max(...sc);
+  openModal(`<div class="q-head"><b>🚐 이동측정차량 출동</b></div>
+    <p class="q-lead" style="margin:10px 0"><b>① AI 분석</b> · 산업단지마다 모은 자료를 AI가 분석해서 <b>먼저 살펴볼 필요가 큰 정도</b>를 점수로 냈어요. 어느 산업단지로 출동할까요?</p>
+    <div class="vg-parks">${parks.map((p, i) => `<button type="button" class="vg-park" data-i="${i}"><span>${p.n} 산업단지</span><span class="vg-bar"><i style="width:${p.s}%"></i></span><b>${p.s}</b></button>`).join('')}</div>
+    <p class="fine" style="margin-top:10px">산업단지 이름과 점수는 체험용 예시예요. 실제로는 대기배출사업장이 모인 산업단지 81곳의 자료를 분석해요.</p>`);
+  sheet.querySelectorAll('.vg-park').forEach((b) => (b.onclick = () => { const p = parks[+b.dataset.i]; if (p.s !== top) { SFX.tick(); b.classList.add('no'); return toast('점수가 가장 높은 곳부터 가야 해요. 막대가 제일 긴 산업단지를 골라 보세요.', 3200); } SFX.ok(); closeModal(); startVan(p.n); }));
+}
+function startVan(park) { // ② 측정 주행 시작
+  const names = vgShuffle(VG_FACT), lots = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) lots.push({ x: 9 + c * 31, y: 9 + r * 31, w: 22, h: 22, name: names[r * 3 + c], roof: VG_ROOF[r * 3 + c], src: false, st: 0 }); // st: 0 아직 · 1 적발 · 2 정상
+  vgShuffle(lots).slice(0, 2).forEach((l) => (l.src = true));
+  const wa = pick([0, 1, 2, 3]) * Math.PI / 2 + rand(-0.5, 0.5);
+  Object.assign(van, { on: true, park, lots, x: 4.5, y: 95.5, tx: null, ty: null, ang: -Math.PI / 2, left: 60, mode: 'drive', checks: 3, found: 0, trail: [], trT: 0, read: 0, wx: Math.cos(wa), wy: Math.sin(wa), down: false, end: 0, T: 0 });
+  vgEl.hidden = false; vanResize(); vanUI(); vanTip('<b>② 측정</b> · 가고 싶은 길을 누르면 측정차가 달려요. <b>오염도</b>가 높아지는 쪽을 찾아보세요. 연기는 바람을 타고 퍼지니, 배출하는 곳은 수치가 높은 자리의 <b>바람이 불어오는 쪽</b>에 있어요.'); SFX.whoosh();
+}
+function stopVan() { if (!van.on || van.end > 0) return; van.on = false; vgEl.hidden = true; toast('이동측정차량 출동을 그만뒀어요.'); }
+function vanResize() { const d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight; vgCv.width = Math.round(W * d); vgCv.height = Math.round(H * d); const wide = W > H && H <= 560, side = wide ? Math.min(300, W * 0.36) + 24 : 0, top = wide ? 74 : 112, bot = wide ? 10 : 150, S = Math.max(0.8, Math.min(W - side - 16, H - top - bot) / 100); Object.assign(van, { W, H, d, S, ox: side + (W - side - 100 * S) / 2, oy: top + Math.max(0, (H - top - bot - 100 * S) / 2) }); }
+function vanTip(html) { $('#vgTip').innerHTML = html; }
+function vanUI() { $('#vgRead').textContent = String(Math.round(van.read)); $('#vgRead').style.color = `hsl(${120 - van.read * 1.2},85%,62%)`; $('#vgTime').textContent = String(Math.max(0, Math.ceil(van.left))); $('#vgChk').textContent = String(van.checks); $('#vgAct').textContent = van.mode === 'drive' ? '🔎 점검할 사업장 고르기' : '🚐 다시 측정하기'; $('#vgAct').hidden = van.end > 0 || (van.mode === 'point' && van.left <= 0); }
+function vanRead(x, y) { // 그 자리의 오염도(0~100): 배출하는 사업장에서 바람이 불어 가는 쪽으로 길게 퍼짐
+  let v = 12; for (const l of van.lots) { if (!l.src || l.st === 1) continue; const cx = l.x + l.w / 2, cy = l.y + l.h / 2, k = clamp((x - cx) * van.wx + (y - cy) * van.wy, 0, 8), d = Math.hypot(x - cx - van.wx * k, y - cy - van.wy * k); v += 84 * Math.exp(-(d * d) / 330); }
+  return clamp(v, 0, 100);
+}
+function vanInspect(l) { // ③ 점검
+  if (l.st || van.end || van.checks <= 0) return; van.checks--;
+  if (l.src) { l.st = 1; van.found++; SFX.ok(); vanTip(`<b>찾았다!</b> ${l.name}을 점검해 보니 고농도 배출이 확인됐어요. (게임 속 예시) ${van.found < 2 ? '오염도가 높은 곳이 한 군데 더 있어요.' : ''}`); }
+  else { l.st = 2; SFX.tick(); vanTip(`${l.name}은 점검해 보니 <b>이상이 없었어요</b>.${van.checks > 0 ? ' 다시 측정해서 수치가 높은 쪽을 찾아볼까요?' : ''}`); }
+  if (van.found >= 2 || van.checks <= 0) van.end = 1.3; vanUI();
+}
+function vanGoal(x, y) { x = clamp(x, 2, 98); y = clamp(y, 2, 98); for (const l of van.lots) { const x0 = l.x - 2.3, x1 = l.x + l.w + 2.3, y0 = l.y - 2.3, y1 = l.y + l.h + 2.3; if (x <= x0 || x >= x1 || y <= y0 || y >= y1) continue; const a = [x - x0, x1 - x, y - y0, y1 - y], m = Math.min(...a); if (m === a[0]) x = x0; else if (m === a[1]) x = x1; else if (m === a[2]) y = y0; else y = y1; } van.tx = x; van.ty = y; }
+function vanPoint(e) { const r = vgCv.getBoundingClientRect(); return [(e.clientX - r.left - van.ox) / van.S, (e.clientY - r.top - van.oy) / van.S]; }
+vgCv.addEventListener('pointerdown', (e) => { if (!van.on || van.end) return; const [x, y] = vanPoint(e); if (van.mode === 'point') { const l = van.lots.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); if (l) vanInspect(l); return; } van.down = true; vanGoal(x, y); try { vgCv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } });
+vgCv.addEventListener('pointermove', (e) => { if (van.on && van.down && van.mode === 'drive') { const [x, y] = vanPoint(e); vanGoal(x, y); } });
+for (const ev of ['pointerup', 'pointercancel']) vgCv.addEventListener(ev, () => (van.down = false));
+$('#vgX').onclick = () => { SFX.click(); stopVan(); };
+$('#vgAct').onclick = () => { if (!van.on || van.end) return; SFX.click(); van.mode = van.mode === 'drive' ? 'point' : 'drive'; van.tx = van.ty = null; vanTip(van.mode === 'point' ? `<b>③ 점검</b> · 배출이 의심되는 사업장을 누르거나 번호(1~9)를 눌러 점검해요. 점검은 <b>${van.checks}번</b> 남았어요.` : '<b>② 측정</b> · 오염도가 높아지는 쪽을 찾아보세요.'); vanUI(); };
+addEventListener('resize', () => { if (van.on) vanResize(); });
+function vanFrame(dt) {
+  van.T += dt;
+  if (van.end > 0) { van.end -= dt; if (van.end <= 0) return finishVan(); }
+  else if (van.mode === 'drive') {
+    let dx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), dy = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
+    if (dx || dy) van.tx = van.ty = null; else if (van.tx != null) { dx = van.tx - van.x; dy = van.ty - van.y; if (Math.hypot(dx, dy) < 0.8) { dx = dy = 0; van.tx = van.ty = null; } }
+    const n = Math.hypot(dx, dy);
+    if (n > 0) { const sp = 27 * dt; van.x = clamp(van.x + (dx / n) * sp, 2, 98); van.y = clamp(van.y + (dy / n) * sp, 2, 98); van.ang = Math.atan2(dy, dx);
+      for (const l of van.lots) { const px = clamp(van.x, l.x - 2.2, l.x + l.w + 2.2), py = clamp(van.y, l.y - 2.2, l.y + l.h + 2.2); if (px !== van.x || py !== van.y) continue; // 사업장 안으로는 못 들어감: 가장 가까운 길로 밀어냄
+        const a = [van.x - (l.x - 2.2), l.x + l.w + 2.2 - van.x, van.y - (l.y - 2.2), l.y + l.h + 2.2 - van.y], m = Math.min(...a); if (m === a[0]) van.x = l.x - 2.2; else if (m === a[1]) van.x = l.x + l.w + 2.2; else if (m === a[2]) van.y = l.y - 2.2; else van.y = l.y + l.h + 2.2; } }
+    van.read += (vanRead(van.x, van.y) + Math.sin(van.T * 9) * 1.5 - van.read) * Math.min(1, dt * 6);
+    if ((van.trT -= dt) <= 0) { van.trT = 0.16; van.trail.push([van.x, van.y, van.read]); if (van.trail.length > 300) van.trail.shift(); }
+    van.left -= dt; if (van.left <= 0) { van.mode = 'point'; van.tx = van.ty = null; SFX.tick(); vanTip(`측정 시간이 끝났어요. <b>③ 점검</b> · 지도에 남은 색을 보고 의심되는 사업장을 눌러요. 점검은 <b>${van.checks}번</b> 남았어요.`); }
+    vanUI();
+  }
+  vanDraw();
+}
+function vanDraw() {
+  const g = vgc, { W, H, d, S, ox, oy } = van; g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#bfe08f'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(ox, oy); g.scale(S, S);
+  g.fillStyle = '#a7abb6'; rr(g, 0, 0, 100, 100, 3); g.fill(); // 도로
+  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 0.35; g.setLineDash([2.2, 2.2]); for (const p of [4.5, 35.5, 66.5, 95.5]) { g.beginPath(); g.moveTo(2, p); g.lineTo(98, p); g.moveTo(p, 2); g.lineTo(p, 98); g.stroke(); } g.setLineDash([]);
+  for (const [x, y, r] of van.trail) { g.fillStyle = `hsla(${120 - r * 1.2},85%,48%,.85)`; g.beginPath(); g.arc(x, y, 0.7 + r / 70, 0, 7); g.fill(); } // 지나온 길에 남는 측정값
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const l of van.lots) { const cx = l.x + l.w / 2, cy = l.y + l.h / 2;
+    g.fillStyle = 'rgba(70,63,94,.18)'; rr(g, l.x + 0.5, l.y + 0.9, l.w, l.h, 2.4); g.fill(); g.fillStyle = '#fff2da'; rr(g, l.x, l.y, l.w, l.h, 2.4); g.fill();
+    g.fillStyle = l.roof; rr(g, l.x + 2.5, l.y + 2.5, l.w - 5, l.h - 9.5, 1.6); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 3; i++) g.fillRect(l.x + 4.5 + i * 5, l.y + 4.5, 3, l.h - 13.5);
+    g.fillStyle = '#8d919c'; g.beginPath(); g.arc(l.x + l.w - 5.2, l.y + 5.4, 1.7, 0, 7); g.fill(); g.fillStyle = '#463f5e'; g.beginPath(); g.arc(l.x + l.w - 5.2, l.y + 5.4, 0.8, 0, 7); g.fill(); // 굴뚝
+    g.fillStyle = '#463f5e'; g.font = `800 ${Math.max(11 / S, 2.9)}px ${FONT}`; g.fillText(l.name, cx, l.y + l.h - 3.3); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(l.x + 5.2, l.y + 5.4, 2.1, 0, 7); g.fill(); g.fillStyle = '#463f5e'; g.font = `900 ${Math.max(10 / S, 2.6)}px ${FONT}`; g.fillText(String(van.lots.indexOf(l) + 1), l.x + 5.2, l.y + 5.6); // 번호 (자판 1~9)
+    if (l.st) { g.fillStyle = l.st === 1 ? 'rgba(224,85,58,.82)' : 'rgba(47,158,110,.78)'; rr(g, l.x, l.y, l.w, l.h, 2.4); g.fill(); g.fillStyle = '#fff'; g.font = `900 5.2px ${FONT}`; g.fillText(l.st === 1 ? '확인!' : '이상 없음', cx, cy); }
+    else if (van.mode === 'point' && !van.end) { g.strokeStyle = '#e0553a'; g.lineWidth = 0.7; g.setLineDash([1.6, 1.2]); g.lineDashOffset = -van.T * 4; rr(g, l.x - 0.6, l.y - 0.6, l.w + 1.2, l.h + 1.2, 2.8); g.stroke(); g.setLineDash([]); } }
+  if (van.tx != null) { g.strokeStyle = '#fff'; g.lineWidth = 0.5; g.beginPath(); g.arc(van.tx, van.ty, 1.6 + Math.sin(van.T * 8) * 0.3, 0, 7); g.stroke(); }
+  g.save(); g.translate(van.x, van.y); g.rotate(van.ang); g.fillStyle = 'rgba(70,63,94,.25)'; rr(g, -2.7, -1.2, 5.6, 3.2, 0.9); g.fill(); g.fillStyle = '#fff'; rr(g, -2.8, -1.6, 5.6, 3.2, 0.9); g.fill(); g.fillStyle = '#3f8fe0'; g.fillRect(-2.8, -0.35, 4.1, 0.7); g.fillStyle = '#9fd0ee'; rr(g, 1.5, -1.25, 1.0, 2.5, 0.4); g.fill(); g.fillStyle = '#e0553a'; g.beginPath(); g.arc(-1.4, 0, 0.55, 0, 7); g.fill(); g.restore();
+  g.save(); g.translate(91, 9); g.fillStyle = 'rgba(255,248,233,.94)'; g.beginPath(); g.arc(0, 0, 6.2, 0, 7); g.fill(); g.strokeStyle = '#e7cfa6'; g.lineWidth = 0.5; g.stroke(); g.fillStyle = '#463f5e'; g.font = `800 2.4px ${FONT}`; g.fillText('바람', 0, 4.1); // 바람이 불어 가는 방향
+  g.translate(0, -0.9); g.rotate(Math.atan2(van.wy, van.wx)); g.strokeStyle = '#3f8fe0'; g.lineWidth = 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(-2.8, 0); g.lineTo(2.6, 0); g.moveTo(2.6, 0); g.lineTo(0.9, -1.5); g.moveTo(2.6, 0); g.lineTo(0.9, 1.5); g.stroke(); g.restore();
+  g.restore();
+  g.fillStyle = '#463f5e'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `800 14px ${FONT}`; g.fillText(`${van.park} 산업단지 (체험용 예시)`, W / 2, oy - 8);
+}
+function finishVan() {
+  const used = 3 - van.checks, stars = van.found >= 2 ? (used <= 2 ? 3 : 2) : van.found === 1 ? 1 : 0, first = !state.van; van.on = false; vgEl.hidden = true;
+  state.van = Math.max(state.van || 0, stars); state.vanRuns = (state.vanRuns || 0) + 1; save(); refreshHud();
+  if (stars >= 2) { confetti(); SFX.fanfare(); } else SFX.ok();
+  openModal(`<div class="res"><div class="res-k">🚐 이동측정차량 출동</div><h2>${stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '아쉬워요!'}</h2>
+    <p style="margin:6px 0 10px;font-weight:700">${van.found >= 2 ? `의심 사업장 <b>두 곳</b>을 모두 찾아 점검했어요! (점검 ${used}번)` : van.found === 1 ? '의심 사업장을 <b>한 곳</b> 찾았어요. 한 곳이 더 있었어요.' : '이번에는 찾지 못했어요. 지도에 남는 색이 <b>붉어지는 쪽</b>을 따라가 보세요.'}</p>
+    <ul class="res-facts" style="text-align:left;margin:0 0 4px;padding-left:20px;line-height:1.6"><li>수도권대기환경청은 계절관리제 동안 <b>원스톱 감시·단속</b>을 해요.</li><li>대기배출사업장이 모인 산업단지 <b>81곳</b>의 자료를 <b>AI</b>로 분석해 점검할 산업단지를 골라요.</li><li><b>대기오염 이동측정차량</b>을 투입해 오염도를 실시간으로 재고, 고농도 배출이 의심되는 사업장을 찾아 점검해요.</li></ul>
+    <p class="fine">게임 속 산업단지·사업장 이름과 오염도 숫자는 체험용 예시예요.</p>
+    <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="vgClose">닫기</button><button class="btn primary" id="vgAgain">한 번 더</button></div></div>`, { close: false });
+  $('#vgClose').onclick = () => { SFX.click(); closeModal(); if (first && stars) mascots.forEach((m) => (m.jump = 1)); }; $('#vgAgain').onclick = () => { SFX.click(); closeModal(); playVan(); };
+}
+
 /* 2D 미니게임(hq/)·오락기 슈팅(arcade/)을 마을 안에서 바로 열기: 화면 위에 겹쳐 띄우고, 끝나면 결과를 받아 옴 */
 let frameOn = null;
 function openFrame(url, info) { if (frameOn) return; const f = document.createElement('iframe'); f.src = url; f.title = '미니게임'; f.allow = 'autoplay; fullscreen'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#12142b'; document.body.appendChild(f); frameOn = Object.assign({ f }, info); SFX.whoosh(); setTimeout(() => f.focus(), 300); }
@@ -1778,6 +1891,7 @@ function openGo() { // 어디로 갈지 고르면 알아서 걸어감
     ['☁️ 하늘멍 자리', '누워서 쉬기', SKYSPOT],
     ['🪑 마을멍 벤치', '앉아서 쉬기', BENCH],
     ['📸 인증샷 포토존', certOk() ? (state.certShot ? '인증샷 다시 찍기' : '미션 완료 인증샷!') : `체험 ${doneN()}/${CERT_NEED} · 기념사진`, PZSPOT],
+    ['🚐 이동측정차량', state.van ? `${'★'.repeat(state.van)} · 다시 출동` : '출동해서 오염도 재기', VANSPOT],
     ['🦆 물멍 연못', '물가에서 쉬기', PONDSPOT],
   ];
   openModal(`<div class="q-head"><b>📍 어디로 갈까요?</b></div><div class="golist">${rows.map(([nm, s2], k) => `<button class="gorow" data-k="${k}"><span>${nm}</span><small>${s2}</small></button>`).join('')}</div>`);
@@ -1943,6 +2057,7 @@ const BADGES = [
   ['stars', '⭐', '별 열다섯 개', '모든 체험에서 별 셋', () => starTotal() === N_EXP * 3],
   ['orbs', '💎', '구슬 수집가', '하늘 구슬을 모두 모았어요', () => state.orbs.length >= ORBS.length],
   ['hunter', '🧹', '먼지 사냥꾼', '먼지몬 15마리를 쫓아냈어요', () => state.pops >= 15],
+  ['van', '🚐', '감시 요원', '이동측정차량 출동에서 의심 사업장 두 곳 찾기', () => (state.van || 0) >= 2],
   ['arcade', '🕹️', '오락기 고수', '먼지몬 막기 500점', () => (state.dustBest || 0) >= 500 || arcBest() >= 5000 || state.best >= 300],
   ['note', '📒', '공부벌레', '수첩을 처음부터 끝까지 읽었어요', () => state.read.length >= NOTES.length],
   ['style', '👕', '멋쟁이', '캐릭터를 꾸몄어요', () => !!state.styled],
@@ -2396,12 +2511,14 @@ plainly(() => { const g = new THREE.Group(); g.position.set(VAN.x, 0, VAN.z); g.
   const t = textPlane('대기오염 이동측정차량', { w: 3.0, h: 0.42, bg: '#1f4d7a', size: 0.6 }); t.position.set(-0.3, 1.55, 0.915); g.add(t); })();
 col(VAN.x - 1.2, VAN.z - 0.2, 1.5); col(VAN.x + 0.6, VAN.z + 0.15, 1.5); col(VAN.x + 1.9, VAN.z + 0.45, 1.3);
 addTag('🚐 이동측정차량', { x: VAN.x, y: 0, z: VAN.z }, 4.1);
-addI({ pos: { x: VAN.x - 0.2, z: VAN.z + 2.3 }, r: 2.6, stop: 0.5, label: () => '이동측정차량 살펴보기', act: () => talk('이동측정차량', [
+const vanTalk = () => talk('이동측정차량', [
   '여기는 수도권대기환경청의 <b>대기오염 이동측정차량</b>이에요. 현장에 가서 공기의 오염도를 <b>실시간으로</b> 재요.',
   '이번 계절관리제에는 <b>원스톱 감시·단속</b>을 해요. 먼저 산업단지 <b>81곳</b>의 자료를 <b>AI</b>로 분석해서 점검할 산업단지를 골라요.',
   '그다음 이 차를 투입해 오염도를 재면, 고농도 대기오염물질 배출이 <b>의심되는 사업장</b>을 찾아 점검해요.',
-  '주요 산업단지 <b>25곳</b>은 가까운 측정소 농도를 집중해서 살피면서, 이 차로도 오염도를 재요. 자세한 내용은 📒 수첩의 <b>수도권대기환경청</b> 쪽에 있어요.',
-], [{ label: '수첩에서 보기', onClick: () => openNote(NOTES.length - 1) }, { label: '알겠어요', primary: true }]) });
+  '주요 산업단지 <b>25곳</b>은 가까운 측정소 농도를 집중해서 살피면서, 이 차로도 오염도를 재요. <b>직접 출동해서</b> 의심 사업장을 찾아볼래요?',
+], [{ label: '수첩에서 보기', onClick: () => openNote(NOTES.length - 1) }, { label: '나중에' }, { label: '출동!', primary: true, onClick: playVan }]);
+const VANSPOT = { x: VAN.x - 0.2, z: VAN.z + 2.3, stop: 0.5, act: vanTalk };
+addI({ pos: VANSPOT, r: 2.6, stop: 0.5, label: () => (state.van ? '이동측정차량 다시 출동하기' : '이동측정차량 출동하기'), act: vanTalk });
 const drone = plainly(() => { const g = new THREE.Group(); scene.add(g); box(0.5, 0.16, 0.5, '#f4f6fa', 0, 0, 0, g); box(0.2, 0.12, 0.2, '#2b2f35', 0, -0.13, 0.12, g, false);
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const a = box(0.5, 0.05, 0.07, '#4a5578', x * 0.3, 0.02, z * 0.3, g, false); a.rotation.y = x * z > 0 ? -Math.PI / 4 : Math.PI / 4; cyl(0.2, 0.2, 0.025, '#9fb4d8', x * 0.48, 0.1, z * 0.48, g, 12, false); }
   sph(0.05, '#ff5a4f', 0, 0.02, -0.27, g); return g; })();
@@ -2824,6 +2941,7 @@ let near = null, nearLab = '';
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) { if (e.key === 'Enter' && !started) $('#startBtn').click(); return; }
   keys.add(e.code); if (e.repeat || !started) return;
+  if (van.on) { if (e.code === 'Escape') stopVan(); else if (van.mode === 'point' && /^(Digit|Numpad)[1-9]$/.test(e.code)) vanInspect(van.lots[+e.code.slice(-1) - 1]); return; }
   if (meong.on) { if (e.code === 'Escape') stopMeong(); return; }
   if (enf.on) { if (e.code === 'Escape') enfStop(false); return; }
   if (cine.on) return;
@@ -3033,10 +3151,10 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, fal
 
 syncStart(); applyWorld(); mountStartCz(); labelsEl.style.visibility = 'hidden';
 let last = performance.now();
-function frame(ts) { const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)); last = ts; if (!frameOn) { update(dt); renderFrame(); } requestAnimationFrame(frame); } // 겹쳐 띄운 게임을 하는 동안은 마을을 멈춤
+function frame(ts) { const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)); last = ts; if (van.on) vanFrame(dt); else if (!frameOn) { update(dt); renderFrame(); } requestAnimationFrame(frame); } // 겹쳐 띄운 게임을 하는 동안은 마을을 멈춤
 requestAnimationFrame(frame);
 window.__worldReady = true;
-if (location.hash === '#debug') window.__g = { get state() { return state; }, player, inters, SPOTS, SRC, step: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) update(dt); renderFrame(); }, go: goTo, openGo, startMeong, stopMeong, meong, startDust, dust, openPhotoZone, shootZone, PZSPOT, seasonNote, certCode, ccSign, missionDone, playM1, playM2, playM3, showReport, refreshHud, playArcade, openBadges, openCustomizer, mons, orbs, mascots, enf, cine, FX, gfx, takePhoto, openSettings, clearCine, enfJudge, setMood, camera, run, playLab, playM3, runStop, runHit };
+if (location.hash === '#debug') window.__g = { get state() { return state; }, player, inters, SPOTS, SRC, step: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) update(dt); renderFrame(); }, go: goTo, openGo, startMeong, stopMeong, meong, startDust, dust, playVan, startVan, van, vanInspect, vanFrame, openPhotoZone, shootZone, PZSPOT, seasonNote, certCode, ccSign, missionDone, playM1, playM2, playM3, showReport, refreshHud, playArcade, openBadges, openCustomizer, mons, orbs, mascots, enf, cine, FX, gfx, takePhoto, openSettings, clearCine, enfJudge, setMood, camera, run, playLab, playM3, runStop, runHit };
 </script>
 </body>
 </html>
