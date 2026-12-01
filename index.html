@@ -1493,8 +1493,9 @@ const SRC = [
     fact: '<b>에너지를 아끼면</b> 발전소와 보일러의 배출도 줄어요. 문 닫고 난방하기, 적정 실내온도, 대기전력 줄이기!' },
 ];
 function actSrc(s) {
+  if (s.k === 0 && (!state.src[0] || burns.some((B) => B.live))) return burnBrief();
+  if (s.k === 0) return talk(s.who, ['고마워요! ' + s.fact], [{ label: '괜찮아요' }, { label: '다시 찾아보기', primary: true, onClick: () => { burnSet(false); burnBrief(); } }]);
   if (state.src[s.k]) return talk(s.who, ['고마워요! ' + s.fact]);
-  if (s.k === 0) return burnBrief();
   const ask = () => talk(s.who, [s.q], shuffle(s.opts).map((o) => ({ label: o.t, onClick: () => {
     if (!o.ok) { state.miss++; save(); SFX.bad(); return talk(s.who, [o.say], [{ label: '다시 생각하기', primary: true, onClick: ask }]); }
     state.src[s.k] = 1; save(); FIX[s.k](true, true); SFX.ok(); mascots.forEach((m) => (m.jump = 1)); cheer(player.P); refreshHud();
@@ -1531,11 +1532,12 @@ function burnBrief() {
     `<b>기동감시대</b>가 되어 들판을 걸어 다니며 <b>연기 나는 곳 ${BURN_NEED}곳</b>을 찾아 주세요. 가까이 가서 살펴보면 돼요. 지도에 빨간 점으로 표시해 둘게요. (지금 ${burn.found}/${BURN_NEED})`]);
 }
 function burnHit(B) {
-  if (!B.live || state.src[0]) return; const K = BURN_KIND[B.kind];
+  if (!B.live) return; const K = BURN_KIND[B.kind];
   const ask = () => talk('기동감시대', [K.q], shuffle(K.opts).map((o) => ({ label: o.t, onClick: () => {
     if (!o.ok) { state.miss++; save(); SFX.bad(); return talk('기동감시대', [o.say], [{ label: '다시 생각하기', primary: true, onClick: ask }]); }
     B.live = false; B.smoke.on = false; B.fire.visible = false; B.pile.visible = false; B.sack.visible = true; B.glow.visible = false; burn.found++; SFX.ok(); cheer(player.P);
     if (burn.found < BURN_NEED) return talk('기동감시대', [`<b>불을 껐어요!</b> ${K.fact}`, `불법소각 <b>${burn.found}/${BURN_NEED}곳</b>을 찾았어요. 들판 어딘가에서 아직 연기가 나요. 밭두렁을 따라 더 찾아봐요.`]);
+    if (state.src[0]) return talk('기동감시대', [`<b>불을 껐어요!</b> ${K.fact}`, '이번에도 들판의 불법소각 세 곳을 모두 찾았어요. 든든한 기동감시대예요!']); // 다시 찾아보기
     state.src[0] = 1; save(); FIX[0](true, true); mascots.forEach((m) => (m.jump = 1)); refreshHud();
     talk('기동감시대', [`<b>불을 껐어요!</b> ${K.fact}`, '<b>해결!</b> 들판의 불법소각 세 곳을 모두 찾았어요. ' + SRC[0].fact], [{ label: '좋아요', primary: true, onClick: srcAllDone }]);
   } })));
@@ -1905,6 +1907,7 @@ function openGo() { // 어디로 갈지 고르면 알아서 걸어감
   const rows = [
     ...[3, 0, 1, 2].map((k) => SPOTS[k]).map((s) => [`${M_ICON[s.e]} ${s.name}`, st(s.e), s]),
     ['🔥 마을 배출원 줄이기', state.done[3] ? st(3) : `${solved}/5 해결`, nearestSrc() || SRC[0]],
+    ['🌾 푸른 들판', burns.some((B) => B.live) ? `불법소각 찾기 · ${burn.found}/${BURN_NEED}` : '불법소각 다시 찾아보기', SRC[0]],
     ['🕹️ 먼지몬 막기 오락기', state.dustBest ? `최고 ${state.dustBest.toLocaleString()}점` : '몰려오는 먼지몬 막기', ARCADE],
     ['☁️ 하늘멍 자리', '누워서 쉬기', SKYSPOT],
     ['🪑 마을멍 벤치', '앉아서 쉬기', BENCH],
