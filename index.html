@@ -941,7 +941,7 @@ function tree(x, z, s = 1, blossom = false) { // 각진 잎 덩어리 여러 개
   for (const [px, py, pz, r] of [[0, 1.0, 0, 1.3], [0.72, 0.45, 0.2, 0.9], [-0.66, 0.55, -0.2, 0.86], [0.1, 0.5, -0.72, 0.8], [-0.1, 1.78, 0.1, 0.74], [0.5, 1.35, -0.45, 0.66], [-0.55, 1.3, 0.5, 0.62], [0.15, 0.4, 0.75, 0.7]]) { const b = new THREE.Mesh(LEAF_GEO, m); b.position.set(px, py, pz); b.scale.set(r, r * 0.85, r); b.rotation.set(rand(0, 3), rand(0, 3), 0); b.castShadow = r > 0.84; b.receiveShadow = true; top.add(b); }
   trees.push({ top, seed: rand(0, 9) }); col(x, z, 0.55 * s);
 }
-[[6, -7.8], [-27, -7.4, 1.2], [-31, 3], [-29, 18, 1.15], [-27.5, 25.5], [-11, 25, 1.2], [9, 25.5], [26, 24, 1.2], [31, 11], [31, -1, 1.1], [32, -7.8], [10, 9], [-9, 14], [34.5, 14, 1.1], [-27, -1], [-33, 11, 1.3], [33, 20], [-35, -6], [36, -6, 1.2], [-31.5, 27], [18, 27], [0, 28, 1.2], [-36, 24], [-13, -23], [3, -24, 1.2], [19, -23.5], [-30, -24], [33, -24, 1.1]].forEach(([x, z, s]) => tree(x, z, s));
+[[6, -7.8], [-27, -7.4, 1.2], [-31, 3], [-29, 18, 1.15], [-27.5, 25.5], [-11, 25, 1.2], [9, 25.5], [26, 24, 1.2], [31, 11], [31, -1, 1.1], [32, -7.8], [10, 9], [-9, 14], [34.5, 14, 1.1], [-27, -1], [-33, 11, 1.3], [33, 20], [-35, -6], [36, -6, 1.2], [-31.5, 27], [17.2, 25.9], [0, 28, 1.2], [-36, 24], [-13, -23], [3, -24, 1.2], [19, -23.5], [-30, -24], [33, -24, 1.1]].forEach(([x, z, s]) => tree(x, z, s));
 // 구름
 const clouds = [];
 for (let i = 0; i < 7; i++) { const g = new THREE.Group(); g.position.set(rand(-60, 60), rand(20, 27), rand(-50, 10)); scene.add(g); const m = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35 }); for (const [x, y, z, r] of [[0, 0, 0, 2.2], [2.2, -0.3, 0.3, 1.6], [-2.1, -0.4, -0.2, 1.5], [0.8, 0.8, -0.4, 1.4]]) { const s = new THREE.Mesh(SMOKE_GEO, m); s.position.set(x, y, z); s.scale.set(r, r * 0.7, r); g.add(s); } clouds.push(g); }
@@ -965,11 +965,8 @@ box(0.7, 1.5, 0.7, '#c9836a', -16.4, 4.6, 8); flat(1.7, 0.9, '#c96f5a', -18, 12.
 col(-18, 9, 3.6);
 for (const x of [-20.4, -18, -15.6]) { sph(1.2, '#5fa860', x, 0.7, 4.2).scale.y = 0.75; col(x, 4.2, 1.2); } // 집 뒤 덤불: 지붕에 가려지는 자리로 못 들어가게
 // ④ 3월: 배출원 다섯 곳
-// (가) 밭두렁 소각
+// (가) 영농폐기물 불법소각 — 불 피우는 곳은 남동쪽 들판(아래 '들판' 참고). 여기는 텃밭만
 flat(9, 7, '#b98f5e', 17.5, 17, 0.02); for (let i = 0; i < 6; i++) flat(8.4, 0.5, '#9a7446', 17.5, 14.4 + i * 1.05, 0.03);
-const pile = new THREE.Mesh(new THREE.ConeGeometry(1, 0.9, 9), mat('#6a5a4a')); put(pile, null, 14.6, 0.45, 13.4);
-const fire = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1, 7), new THREE.MeshBasicMaterial({ color: '#ff8a3c' })); fire.position.set(14.6, 1.1, 13.4); scene.add(fire);
-col(14.6, 13.4, 0.95);
 // (나) 공회전 버스
 const bus = new THREE.Group(); bus.position.set(9, 0, -11.2); scene.add(bus);
 box(5.4, 2.1, 2, '#3f9e7a', 0, 1.5, 0, bus); box(5.44, 0.75, 2.04, '#cfe8f5', 0, 1.95, 0, bus, false); box(5.46, 0.18, 2.06, '#f4f4f0', 0, 1.2, 0, bus, false);
@@ -991,7 +988,7 @@ const shopDoor = new THREE.Group(); shopDoor.position.set(-18.3, 0, -4.94); shop
 col(-19, -7.2, 3.35); col(-21.2, -8.8, 1.4); col(-16.8, -8.8, 1.4);
 
 const srcSmoke = [
-  makeSmoke(null, 14.6, 1.3, 13.4, { color: '#57524e', n: 7, rise: 4.2, size: 0.6, spread: 1.1 }),
+  null, // 영농폐기물 불법소각의 연기는 들판의 burns 가 맡음
   makeSmoke(bus, -2.9, 0.5, 0, { color: '#4a4744', n: 5, rise: 1.8, size: 0.4, spread: 0.7 }),
   makeSmoke(null, -3.4, 1.4, 20, { color: '#c9b085', n: 7, rise: 2.4, size: 0.75, spread: 2.2 }),
   makeSmoke(null, 26.8, 0.3, -14.4, { color: '#bfa57a', n: 7, rise: 1.8, size: 0.7, spread: 2.6 }),
@@ -999,7 +996,7 @@ const srcSmoke = [
 ];
 const coverMat = mat('#3f8a5a'), moundMat = mound.material;
 const FIX = [
-  (on) => { srcSmoke[0].on = !on; fire.visible = !on; pile.scale.setScalar(on ? 0.6 : 1); pile.position.y = on ? 0.27 : 0.45; },
+  (on, now) => burnSet(on, now),
   (on) => { srcSmoke[1].on = !on; },
   (on) => { srcSmoke[2].on = !on; mound.material = on ? coverMat : moundMat; },
   (on, now) => { srcSmoke[3].on = !on; dustPatches.forEach((m) => (m.visible = !on)); if (on && now) { sweeper.x = 46; sweeper.g.visible = true; } },
@@ -1301,7 +1298,7 @@ const npcs = [];
 function npc(x, z, rot, opt, extra) { const R = makePerson(opt); R.root.position.set(x, 0, z); R.root.rotation.y = rot; scene.add(R.root); if (extra) extra(R); npcs.push(R); col(x, z, 0.45); return R; }
 npc(-8.6, -9.2, 0.2, { top: 'shirt', shirt: '#2f4b6e', pants: '#2b3440', style: 'cap', hair: '#2f4b6e', vest: true });                                    // 단속 요원
 npc(16.2, -0.6, -0.2, { body: 'f', style: 'bob', top: 'shirt', tie: false, shirt: '#f4f4f0', pants: '#38485a', hair: '#3a2a20', acc: 'glasses' });        // 상황실 주무관
-npc(16.6, 13.2, -1.2, { top: 'long', bottom: 'overalls', shirt: '#8fae6a', pants: '#6b7f9a', style: 'short', hair: '#5a4a3a' }, (R) => {                  // 농부 (밀짚모자)
+npc(22.0, 27.0, 0.5, { top: 'long', bottom: 'overalls', shirt: '#8fae6a', pants: '#6b7f9a', style: 'short', hair: '#5a4a3a' }, (R) => {                  // 농부 (밀짚모자)
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.74, 0.04, 22), rMat('#e3c77a')); brim.position.set(0, 0.6, 0); brim.castShadow = true; R.head.add(brim);
   const top = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), rMat('#e3c77a')); top.position.set(0, 0.42, 0); R.head.add(top);
 });
@@ -1476,9 +1473,7 @@ function actM2() {
    임무 ④ 3월 — 봄철 총력대응: 마을 배출원 다섯 곳
    ========================================================= */
 const SRC = [
-  { k: 0, ico: '🔥', name: '밭두렁 소각', who: '농부 아저씨', x: 15.6, z: 13.2, tag: [14.6, 13.4, 3.4],
-    q: '밭을 정리하다 나온 <b>폐비닐과 마른 고춧대</b>를 태워 없애려던 참이에요. 어떻게 할까요?',
-    opts: [{ t: '태우지 말고 모아서 수거·파쇄 맡기기', ok: 1 }, { t: '바람 없는 날 조금만 태우기', say: '조금만 태워도 <b>불법소각</b>이에요. 초미세먼지가 많이 나오고 산불로 번질 수도 있어요.' }],
+  { k: 0, ico: '🔥', name: '영농폐기물 불법소각', who: '농부 아저씨', x: 23.4, z: 26.4, tag: [22.0, 27.0, 3.4],
     fact: '영농폐기물은 태우지 않고 <b>모아서 수거</b>해요. 수도권대기환경청은 계절관리제 동안 <b>기동감시대</b>를 꾸려 농촌의 취약지역·취약시간을 <b>주 1회 이상</b> 집중 감시해요.' },
   { k: 1, ico: '🚌', name: '공회전 버스', who: '버스 기사님', x: 10.2, z: -9.6, tag: [9, -11.2, 3.7],
     q: '출발까지 20분 남았는데 <b>시동을 켠 채</b> 기다리고 있어요. 어떻게 할까요?',
@@ -1499,14 +1494,50 @@ const SRC = [
 ];
 function actSrc(s) {
   if (state.src[s.k]) return talk(s.who, ['고마워요! ' + s.fact]);
+  if (s.k === 0) return burnBrief();
   const ask = () => talk(s.who, [s.q], shuffle(s.opts).map((o) => ({ label: o.t, onClick: () => {
     if (!o.ok) { state.miss++; save(); SFX.bad(); return talk(s.who, [o.say], [{ label: '다시 생각하기', primary: true, onClick: ask }]); }
     state.src[s.k] = 1; save(); FIX[s.k](true, true); SFX.ok(); mascots.forEach((m) => (m.jump = 1)); cheer(player.P); refreshHud();
-    talk(s.who, ['<b>해결!</b> ' + s.fact], [{ label: '좋아요', primary: true, onClick: () => { if (!state.done[3] && state.src.every(Boolean)) missionDone(3, state.miss === 0 ? 3 : state.miss <= 2 ? 2 : 1, '배출원 다섯 곳을 모두 해결했어요', [
+    talk(s.who, ['<b>해결!</b> ' + s.fact], [{ label: '좋아요', primary: true, onClick: srcAllDone }]);
+  } })));
+  ask();
+}
+function srcAllDone() { if (!state.done[3] && state.src.every(Boolean)) missionDone(3, state.miss === 0 ? 3 : state.miss <= 2 ? 2 : 1, '배출원 다섯 곳을 모두 해결했어요', [
       '<b>3월</b>은 한 해 중 초미세먼지가 가장 짙고 ‘나쁨’ 일수가 가장 많은 달이라 <b>봄철 총력대응</b>을 해요.',
       '불법소각 대신 <b>수거·파쇄</b>, <b>공회전 멈추기</b>, 공사장 <b>덮개·물 뿌리기</b>, <b>도로 청소</b>, <b>에너지 아끼기</b>.',
       '봄철에는 공공 석탄발전 가동정지도 겨울철 17기에서 29기로 늘려요(제7차, 잠정).',
-    ]); } }]);
+    ]); }
+/* 영농폐기물 불법소각 — 들판 밭두렁 어딘가에서 연기가 나요. 걸어 다니며 세 곳을 찾아 불을 끄고 바르게 안내함 */
+const BURN_KIND = [
+  { nm: '폐비닐', pile: '#3d3d46', q: '밭두렁에서 <b>다 쓴 밭 비닐(폐비닐)</b>을 태우고 있는 걸 찾았어요. 어떻게 안내할까요?',
+    opts: [{ t: '불을 끄고, 흙을 털어 공동집하장에 모으기', ok: 1 }, { t: '비닐은 금방 타니까 마저 태우기', say: '비닐을 태우면 <b>해로운 연기와 초미세먼지</b>가 많이 나와요. 조금만 태워도 <b>불법소각</b>이에요.' }],
+    fact: '폐비닐은 흙을 털어 <b>마을 공동집하장</b>에 모아 두면 수거해 가요.' },
+  { nm: '영농부산물', pile: '#8a6a42', q: '수확하고 남은 <b>마른 고춧대와 깻대</b>를 밭두렁에 쌓아 태우고 있는 걸 찾았어요. 어떻게 안내할까요?',
+    opts: [{ t: '태우지 말고 잘게 부숴(파쇄) 퇴비로 쓰기', ok: 1 }, { t: '바람 없는 날 조금씩 나눠 태우기', say: '조금씩 태워도 안 돼요. 연기에서 <b>초미세먼지</b>가 나오고, 불씨가 날려 산불로 번질 수도 있어요.' }],
+    fact: '고춧대·깻대 같은 영농부산물은 태우지 않고 <b>잘게 부숴(파쇄)</b> 밭에 뿌리면 퇴비가 돼요.' },
+  { nm: '밭두렁 태우기', pile: '#c9b05a', q: '해충을 없앤다며 <b>밭두렁의 마른 풀</b>에 불을 놓은 걸 찾았어요. 어떻게 안내할까요?',
+    opts: [{ t: '밭두렁은 태우지 않고 그대로 두기', ok: 1 }, { t: '해충이 죽으니 끝까지 태우기', say: '밭두렁을 태우면 해충보다 <b>이로운 벌레가 더 많이</b> 죽는다고 해요. 연기와 산불 위험만 커져요.' }],
+    fact: '논·밭두렁 태우기는 해충을 없애는 효과가 거의 없고, 미세먼지와 산불의 원인이 돼요.' },
+];
+const BURN_NEED = 3, burn = { found: 0, told: false };
+function burnSet(solved, now) {
+  if (solved && now) return; // 방금 다 찾아 끈 것: 모아 둔 자루는 그대로 둠 // solved: 이미 해결한 마을 → 연기 없음. 아니면 밭두렁 일곱 자리 가운데 세 곳에서 다시 연기가 남
+  const pickK = solved ? [] : shuffle(burns.map((B) => B.k)).slice(0, BURN_NEED); burn.found = 0;
+  for (const B of burns) { B.live = pickK.includes(B.k); B.smoke.on = B.live; B.fire.visible = B.live; B.pile.visible = B.live; B.sack.visible = solved && B.k < BURN_NEED; B.glow.visible = B.live; }
+}
+function burnBrief() {
+  burn.told = true; // 설명을 들은 뒤에는 미니맵에 연기 나는 곳이 보임
+  talk('농부 아저씨', ['큰일이에요! 들판 <b>밭두렁</b> 여기저기서 연기가 올라와요. 누가 영농폐기물을 태우나 봐요.',
+    `<b>기동감시대</b>가 되어 들판을 걸어 다니며 <b>연기 나는 곳 ${BURN_NEED}곳</b>을 찾아 주세요. 가까이 가서 살펴보면 돼요. 지도에 빨간 점으로 표시해 둘게요. (지금 ${burn.found}/${BURN_NEED})`]);
+}
+function burnHit(B) {
+  if (!B.live || state.src[0]) return; const K = BURN_KIND[B.kind];
+  const ask = () => talk('기동감시대', [K.q], shuffle(K.opts).map((o) => ({ label: o.t, onClick: () => {
+    if (!o.ok) { state.miss++; save(); SFX.bad(); return talk('기동감시대', [o.say], [{ label: '다시 생각하기', primary: true, onClick: ask }]); }
+    B.live = false; B.smoke.on = false; B.fire.visible = false; B.pile.visible = false; B.sack.visible = true; B.glow.visible = false; burn.found++; SFX.ok(); cheer(player.P);
+    if (burn.found < BURN_NEED) return talk('기동감시대', [`<b>불을 껐어요!</b> ${K.fact}`, `불법소각 <b>${burn.found}/${BURN_NEED}곳</b>을 찾았어요. 들판 어딘가에서 아직 연기가 나요. 밭두렁을 따라 더 찾아봐요.`]);
+    state.src[0] = 1; save(); FIX[0](true, true); mascots.forEach((m) => (m.jump = 1)); refreshHud();
+    talk('기동감시대', [`<b>불을 껐어요!</b> ${K.fact}`, '<b>해결!</b> 들판의 불법소각 세 곳을 모두 찾았어요. ' + SRC[0].fact], [{ label: '좋아요', primary: true, onClick: srcAllDone }]);
   } })));
   ask();
 }
@@ -2486,7 +2517,7 @@ for (const [x, z] of [[8.9, 2.4], [-8.9, 3.6], [2.6, 11.8], [-2.4, -1.6], [13.5,
 const nightMats = ['#7fb7e6', '#9fd0ee'].map((c) => { const m = mat(c); m.emissive = new THREE.Color('#ffd27a'); m.emissiveIntensity = 0; return m; }); // 건물 창문: 밤에 불이 켜짐
 for (const [x, z, s] of [[-22.4, 11.2, 1.05], [-9.8, -2.4, 1], [20.5, 9.2, 1.1], [-30.5, 14.6, 1.1], [14.5, 22.5, 1]]) tree(x, z, s, true); // 벚나무
 for (const o of orbs) glow(o.g, 0, 0, 0, '#9fe0ff', 1.7, 0.55);
-const fireGlow = glow(null, 14.6, 1.2, 13.4, '#ff9a3c', 3.4, 0.7);
+
 
 /* ---------- 수도권대기환경청의 감시 장비: 대기오염 이동측정차량(연구소 앞) · 공사장 감시 드론 ---------- */
 const VAN = { x: 27, z: 12.9 };
@@ -2572,6 +2603,59 @@ const IND_DOTS = 220, indDots = new THREE.InstancedMesh(new THREE.CircleGeometry
 
 indDots.setColorAt(0, new THREE.Color('#ffffff'));
 
+/* ---------- 들판 (마을 남동쪽): 밭 네 곳과 밭두렁·농로 — 영농폐기물 불법소각을 걸어 다니며 찾는 곳 ---------- */
+const FARM = { x0: 6.2, x1: 34.6, z1: 43 }, zMaxAt = (x) => (x >= FARM.x0 - 0.01 && x <= FARM.x1 + 0.01 ? FARM.z1 : 27); // 들판 안에서만 남쪽으로 더 갈 수 있음
+flat(2, 21.5, '#dcc59a', 23.5, 31.9, 0.014); flat(27.4, 1.8, '#dcc59a', 20.4, 34.5, 0.015); // 농로
+const burns = [];
+{ const FIELDS = [[15, 30.85, 14, 4.7, '#a9825a', '#8f6c48'], [29.25, 30.85, 8.5, 4.7, '#b08a5e', '#93704a'], [15, 38.65, 14, 5.7, '#cbb67e', '#b39c63'], [29.25, 38.65, 8.5, 5.7, '#a9825a', '#8f6c48']];
+  const ball = [], cone = []; // 배추(둥근 것), 고춧대·벼 그루터기(뾰족한 것)
+  FIELDS.forEach(([cx, cz, w, d, c, c2], i) => {
+    flat(w, d, c, cx, cz, 0.02);
+    for (const sg of [-1, 1]) { box(w + 1, 0.16, 0.5, '#c4a56d', cx, 0.08, cz + sg * (d / 2 + 0.25), null, false); box(0.5, 0.16, d, '#c4a56d', cx + sg * (w / 2 + 0.25), 0.08, cz, null, false); } // 밭두렁
+    const rows = Math.floor(d / 1.05);
+    for (let r = 0; r < rows; r++) { const z = cz - d / 2 + 0.6 + r * ((d - 1.2) / Math.max(1, rows - 1));
+      if (i !== 2) box(w - 0.7, 0.12, 0.46, c2, cx, 0.06, z, null, false); // 이랑
+      for (let x = cx - w / 2 + 0.8; x <= cx + w / 2 - 0.7; x += i === 2 ? 0.7 : 1.0) {
+        if (i === 0 || i === 3) ball.push([x, 0.26, z, 0.2 + rand(0, 0.06), i === 0 ? pick(['#86c95e', '#79bd55', '#93d268']) : pick(['#a7d46a', '#93c95c'])]);
+        else if (i === 1) cone.push([x, 0.42, z, 0.07, 0.75, pick(['#9a7a4c', '#8a6a42'])]);
+        else cone.push([x + rand(-0.15, 0.15), 0.12, z + rand(-0.25, 0.25), 0.06, 0.24, pick(['#d9c66e', '#cdb85e'])]);
+      } }
+  });
+  const d = new THREE.Object3D(), cc = new THREE.Color();
+  const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshLambertMaterial(), ball.length); ball.forEach(([x, y, z, r, c], k) => { d.position.set(x, y, z); d.rotation.set(0, 0, 0); d.scale.set(r * 1.2, r, r * 1.2); d.updateMatrix(); bm.setMatrixAt(k, d.matrix); bm.setColorAt(k, cc.set(c)); });
+  const cm = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5), new THREE.MeshLambertMaterial(), cone.length); cone.forEach(([x, y, z, r, h, c], k) => { d.position.set(x, y, z); d.rotation.set(rand(-0.15, 0.15), rand(0, 6), rand(-0.15, 0.15)); d.scale.set(r, h, r); d.updateMatrix(); cm.setMatrixAt(k, d.matrix); cm.setColorAt(k, cc.set(c)); });
+  bm.receiveShadow = cm.receiveShadow = true; scene.add(bm, cm); liteMeshes.push([bm, ball.length], [cm, cone.length]);
+  // 들머리 푯말, 비닐하우스, 공동집하장, 곤포(볏짚 뭉치), 허수아비, 나무 울타리
+  for (const dx of [-1.5, 1.5]) { cyl(0.11, 0.13, 3.0, '#a87b4f', 23.5 + dx, 1.5, 27.6, null, 8); col(23.5 + dx, 27.6, 0.25); } box(3.6, 0.7, 0.14, '#8a5a3a', 23.5, 2.9, 27.6);
+  { const t = textPlane('푸른 들판', { w: 3.2, h: 0.55, bg: '#8a5a3a', size: 0.62 }); t.position.set(23.5, 2.9, 27.69); scene.add(t); }
+  { const gh = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 6, 20, 1, false, 0, Math.PI), rMat('#f3f8f5', RK.PLAIN, { transparent: true, opacity: 0.82, roughness: 0.25, side: THREE.DoubleSide })); gh.rotation.z = Math.PI / 2; put(gh, null, 30, 0, 25.2);
+    for (const sg of [-1, 1]) { const e = new THREE.Mesh(new THREE.CircleGeometry(1.4, 20, 0, Math.PI), rMat('#e6efe9', RK.PLAIN, { side: THREE.DoubleSide })); e.rotation.y = Math.PI / 2; e.position.set(30 + sg * 3, 0, 25.2); scene.add(e); }
+    for (const x of [27.6, 29.2, 30.8, 32.4]) { const rb = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.035, 5, 16, Math.PI), mat('#a3acbf')); rb.rotation.y = Math.PI / 2; rb.position.set(x, 0, 25.2); rb.castShadow = false; scene.add(rb); }
+    for (const x of [27.9, 30, 32.1]) col(x, 25.2, 1.5); }
+  { const X = 19.6, Z = 24.3; flat(3.2, 2.2, '#cfc9ba', X, Z, 0.022); for (const [px, pz] of [[-1.6, -1.1], [1.6, -1.1], [-1.6, 1.1], [1.6, 1.1]]) cyl(0.07, 0.07, 1.1, '#6b8f4a', X + px, 0.55, Z + pz, null, 6, false);
+    box(3.2, 0.07, 0.07, '#6b8f4a', X, 1.05, Z - 1.1, null, false); for (const sg of [-1, 1]) box(0.07, 0.07, 2.2, '#6b8f4a', X + sg * 1.6, 1.05, Z, null, false);
+    for (const [px, pz, c] of [[-0.8, -0.3, '#f4f1e6'], [0.1, -0.5, '#3d3d46'], [0.8, -0.1, '#f4f1e6'], [-0.2, 0.3, '#f4f1e6'], [0.6, 0.5, '#3d3d46']]) { const m = sph(0.42, c, X + px, 0.34, Z + pz); m.scale.set(1, 0.8, 0.85); }
+    const t = textPlane('영농폐기물 공동집하장', { w: 3.1, h: 0.5, bg: '#4f7d3a', size: 0.56 }); t.position.set(X, 1.55, Z + 1.14); scene.add(t); for (const sg of [-1, 1]) cyl(0.05, 0.05, 1.5, '#6b8f4a', X + sg * 1.45, 0.75, Z + 1.12, null, 6, false);
+    col(X - 0.8, Z, 1.25); col(X + 0.8, Z, 1.25); }
+  for (const [x, z] of [[9.6, 37.6], [11.1, 38.1], [10.2, 39.5]]) { const m = cyl(0.62, 0.62, 1.05, '#f7f7f2', x, 0.62, z, null, 18); m.rotation.z = Math.PI / 2; m.rotation.y = rand(-0.4, 0.4); col(x, z, 0.7); }
+  { const X = 18.6, Z = 38.8; cyl(0.06, 0.06, 2.0, '#8a5a3a', X, 1.0, Z, null, 6); box(1.5, 0.09, 0.09, '#8a5a3a', X, 1.45, Z); box(0.9, 0.7, 0.3, '#e0553a', X, 1.25, Z); sph(0.3, '#f6e2b8', X, 2.0, Z); const h = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.36, 12), mat('#e3c77a')); put(h, null, X, 2.36, Z); col(X, Z, 0.35); }
+  for (let z = 28.2; z <= 43.6; z += 2.2) for (const x of [FARM.x0 - 0.7, FARM.x1 + 0.7]) box(0.16, 0.9, 0.16, '#a87b4f', x, 0.45, z, null, false);
+  for (const x of [FARM.x0 - 0.7, FARM.x1 + 0.7]) box(0.07, 0.07, 15.6, '#a87b4f', x, 0.7, 35.9, null, false);
+  for (let x = FARM.x0 - 0.7; x <= FARM.x1 + 0.8; x += 2.2) box(0.16, 0.9, 0.16, '#a87b4f', x, 0.45, 43.75, null, false); box(FARM.x1 - FARM.x0 + 1.4, 0.07, 0.07, '#a87b4f', (FARM.x0 + FARM.x1) / 2, 0.7, 43.75, null, false);
+  tree(5, 31, 1.1); tree(4.6, 39.5, 1); tree(36.2, 34, 1.15); tree(36, 41.5, 1);
+  // 밭두렁 위 불 피우는 자리 일곱 곳 (이 가운데 세 곳에서만 연기가 남)
+  [[11, 28.25], [19.3, 33.45], [33.75, 30.6], [12.5, 41.75], [27.6, 35.55], [31.5, 41.75], [7.75, 37.5]].forEach(([x, z], k) => {
+    const kind = k % 3, K = BURN_KIND[kind];
+    const pile = new THREE.Mesh(new THREE.ConeGeometry(0.6, kind === 2 ? 0.32 : 0.55, 9), mat(K.pile)); put(pile, null, x, kind === 2 ? 0.3 : 0.42, z);
+    const fire = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.6, 7), new THREE.MeshBasicMaterial({ color: '#ff8a3c' })); fire.position.set(x, 0.85, z); scene.add(fire);
+    const sack = sph(0.36, '#f4f1e6', x, 0.42, z); sack.scale.set(1, 0.85, 0.8); sack.visible = false; // 불을 끈 뒤 모아 둔 자루
+    const B = { k, kind, x, z, live: false, pile, fire, sack, smoke: makeSmoke(null, x, 0.8, z, { color: '#4a4541', n: 6, rise: 4.8, size: 0.58, spread: 1.0 }), glow: glow(null, x, 0.9, z, '#ff9a3c', 2.3, 0.6) };
+    B.smoke.on = false; B.smoke.k = 0; burns.push(B);
+    addTag('🔥 연기가 나요!', { x, y: 0, z }, 2.1, { cls: 'num', show: () => B.live && Math.hypot(player.pos.x - x, player.pos.z - z) < 9 });
+    addI({ pos: B, r: 2.4, stop: 1.3, label: () => (B.live ? '연기 나는 곳 살펴보기' : null), act: () => burnHit(B) });
+  });
+}
+
 /* ---------- 풀포기와 들꽃 (많이 심어도 가볍게: 한 번에 그림) ---------- */
 const onGrass = (x, z) => !(z < -9.6 && z > -20.6) && Math.hypot(x, z - 3) > 8.6 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 0.7 && !pads.some((p) => Math.abs(x - p.x) < p.w / 2 + 0.35 && Math.abs(z - p.z) < p.d / 2 + 0.35) && cols.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 0.15);
 { const N = 1300, im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.1, 0.5, 4), new THREE.MeshLambertMaterial(), N), d = new THREE.Object3D(), cc = new THREE.Color(); let n = 0;
@@ -2601,7 +2685,7 @@ const onGrass = (x, z) => !(z < -9.6 && z > -20.6) && Math.hypot(x, z - 3) > 8.6
 
 /* ---------- 길가 꽃 덤불: 길과 광장 가장자리를 따라 둥근 덤불과 꽃송이 ---------- */
 { const pts = [];
-  for (let k = 0; k < 4000 && pts.length < 96; k++) { const x = rand(-34, 34), z = rand(-8.6, 28); if (!onGrass(x, z)) continue;
+  for (let k = 0; k < 4000 && pts.length < 96; k++) { const x = rand(-34, 34), z = rand(-8.6, 28); if (!onGrass(x, z) || (z > 26.5 && x > FARM.x0 - 1 && x < FARM.x1 + 1)) continue;
     const edge = Math.abs(Math.hypot(x, z - 3) - 9.5) < 0.6 || pads.some((p) => { const e = Math.max(Math.abs(x - p.x) - p.w / 2, Math.abs(z - p.z) - p.d / 2); return e > 0.5 && e < 1.2; });
     const r = rand(0.36, 0.6); if (!edge || pts.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.2) || cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r * 1.15 + 0.1)) continue; pts.push([x, z, r]); }
   const PER = 9, bm = new THREE.InstancedMesh(LEAF_GEO, rMat('#84cc55', RK.LEAF), pts.length), fm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 8, 6), new THREE.MeshStandardMaterial({ roughness: 0.75 }), pts.length * PER), d = new THREE.Object3D(), cc = new THREE.Color(); let n = 0;
@@ -2652,7 +2736,7 @@ function updateCine(dt) {
 /* ---------- 미니맵 ---------- */
 const mini = $('#mini'), miniG = mini.getContext('2d'), MINI_B = [[18, -5.8, 9, 7, '#4a6fa5'], [28, 4, 7, 5.5, '#3fae98'], [-18, 9, 6, 5, '#d9695a'], [-19, -7.2, 6, 4.4, '#c9836a'], [-10.6, -11, 2.4, 1.5, '#2f4b6e'], [-4.2, 9.4, 1.4, 1.1, '#3d405b'], [7.5, 10.6, 5.5, 0.6, '#ffd23f']]; let miniT = 0;
 function drawMini() {
-  const g = miniG, W = mini.width, S = W / 98, X = (x) => (x + 38) * S, Z = (z) => (z + 30) * S, dot = (x, z, r, c, line) => { g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fillStyle = c; g.fill(); if (line) { g.lineWidth = 2; g.strokeStyle = line; g.stroke(); } };
+  const g = miniG, W = mini.width, S = W / 100, X = (x) => (x + 39) * S, Z = (z) => (z + 21.5) * S, dot = (x, z, r, c, line) => { g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fillStyle = c; g.fill(); if (line) { g.lineWidth = 2; g.strokeStyle = line; g.stroke(); } };
   g.fillStyle = '#a6d18f'; g.fillRect(0, 0, W, mini.height);
   for (const p of pads) { g.fillStyle = p.c; g.fillRect(X(p.x - p.w / 2), Z(p.z - p.d / 2), p.w * S, p.d * S); }
   for (const d of discs) dot(d.x, d.z, d.r * S, d.c);
@@ -2661,6 +2745,7 @@ function drawMini() {
   for (const o of orbs) if (!state.orbs.includes(o.i)) dot(o.x, o.z, 2.6, '#4fc3f7', '#ffffff');
   for (const m of mons) if (m.alive) dot(m.x, m.z, 3, '#7d6a55');
   for (const s of SRC) if (!state.src[s.k]) dot(s.x, s.z, 4.5, '#f08a4b', '#ffffff');
+  for (const B of burns) if (B.sack.visible) dot(B.x, B.z, 3, '#2f9e6e', '#ffffff'); else if (B.live && burn.told) dot(B.x, B.z, 3, '#e0553a', '#ffffff'); // 찾아서 불을 끈 곳 / 아직 연기 나는 곳
   SPOTS.forEach((s) => dot(s.x, s.z, 6.5, state.done[s.e] ? '#2f9e6e' : '#f2b93b', '#ffffff'));
   if (goDest) { g.setLineDash([5, 5]); g.lineWidth = 2.5; g.strokeStyle = '#f2b93b'; g.beginPath(); g.moveTo(X(player.pos.x), Z(player.pos.z)); g.lineTo(X(goDest.x), Z(goDest.z)); g.stroke(); g.setLineDash([]); }
   const px = X(player.pos.x), pz = Z(player.pos.z), h = player.heading; g.beginPath(); g.moveTo(px + Math.sin(h) * 11, pz + Math.cos(h) * 11); g.lineTo(px + Math.sin(h + 2.5) * 8, pz + Math.cos(h + 2.5) * 8); g.lineTo(px + Math.sin(h - 2.5) * 8, pz + Math.cos(h - 2.5) * 8); g.closePath(); g.fillStyle = '#217569'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#ffffff'; g.stroke();
@@ -2859,7 +2944,7 @@ function updateWorldFx(dt) {
   updateEnv(dt); waterU.value = T; waterMat.color.set('#8d9a74').lerp(tmpCol.set('#5fc0ea'), cl).lerp(tmpCol.set('#1c2f5a'), nightK * 0.6);
   ducks.forEach((d, i) => { const a = T * (i ? -0.16 : 0.2) + i * 2, r = i ? 2.6 : 1.5; d.position.set(POND.x + Math.cos(a) * r, 0.04 + Math.sin(T * 2 + i) * 0.02, POND.z + Math.sin(a) * r); d.rotation.y = i ? Math.PI - a : -a; });
   for (const m of mascots) { const dx = m.pos.x - POND.x, dz = m.pos.z - POND.z, d = Math.hypot(dx, dz); if (d < POND.r + 0.5 && d > 0.01) { m.pos.x = POND.x + (dx / d) * (POND.r + 0.5); m.pos.z = POND.z + (dz / d) * (POND.r + 0.5); } }
-  fireGlow.visible = fire.visible; fireGlow.scale.setScalar(3.2 + Math.sin(T * 14) * 0.4);
+  for (const B of burns) { B.glow.visible = B.live; if (B.live) B.glow.scale.setScalar(2.3 + Math.sin(T * 14 + B.k) * 0.3); }
   // 구름 그림자 · 먼지 · 반딧불이
   shadeTex.offset.x += dt * 0.006; shadeTex.offset.y += dt * 0.002; cloudShade.material.opacity = cl * 0.2 * day;
   const mo = motes.geometry.attributes.position, A = mo.array, cx = camLook.x, cz = camLook.z;
@@ -3027,7 +3112,7 @@ function walkTo(x, z) {
   let best = null, bd = ind.on ? 1.1 : 2.4;
   for (const o of inters) { if (run.on || (ind.on && !o.ind) || !o.label()) continue; const d = Math.hypot(o.pos.x - x, o.pos.z - z); if (d < bd) { bd = d; best = o; } }
   if (best) player.auto = mkAuto(best.pos.x, best.pos.z, best.stop || 1.6, best.act);
-  else player.auto = mkAuto(clamp(x, -34, XMAX), clamp(z, -9.8, 27), 0.25, null);
+  else player.auto = mkAuto(clamp(x, -34, XMAX), clamp(z, -9.8, zMaxAt(x)), 0.25, null);
   tapRing.position.set(player.auto.x, 0.05, player.auto.z); tapRing.material.opacity = 0.9;
 }
 const hudBtn = (id, fn) => { $(id).onclick = (e) => { SFX.init(); SFX.click(); e.currentTarget.blur(); fn(); }; };
@@ -3069,14 +3154,15 @@ function updatePlayer(dt) {
     const dx = player.pos.x - c.x, dz = player.pos.z - c.z, d = Math.hypot(dx, dz), m = c.r + 0.4;
     if (d < m && d > 1e-4) { player.pos.x = c.x + (dx / d) * m; player.pos.z = c.z + (dz / d) * m; if (player.auto) { player.pos.x += (-dz / d) * dt * 2.5; player.pos.z += (dx / d) * dt * 2.5; } } // 알아서 걸을 때는 옆으로 돌아감
   }
-  player.pos.x = clamp(player.pos.x, -34, XMAX); player.pos.z = clamp(player.pos.z, -9.8, 27);
+  if (player.pos.z > 27 && player.pos.x > FARM.x0 - 0.6 && player.pos.x < FARM.x1 + 0.6) player.pos.x = clamp(player.pos.x, FARM.x0, FARM.x1); // 들판 안에서는 울타리 밖으로 못 나감
+  player.pos.x = clamp(player.pos.x, -34, XMAX); player.pos.z = clamp(player.pos.z, -9.8, zMaxAt(player.pos.x));
   player.moving = l > 0.05; Pm.root.rotation.y = player.heading; if (animPerson(Pm, sp, dt) && sp > 0) stepPuff(sp);
 }
 function updateMascots(dt, t) {
   mascots.forEach((m, i) => {
     // 조금 떨어져서 뒤따라오고, 가까이 있을 땐 가만히 쉼 (화면 한가운데를 가리지 않게)
     const back = 2.7 + i * 0.5, side = i ? 1.1 : -1.1, sn = Math.sin(player.heading), cs = Math.cos(player.heading);
-    const tx = clamp(player.pos.x - sn * back + cs * side, -34, XMAX), tz = clamp(player.pos.z - cs * back - sn * side, -9.6, 27);
+    const tz0 = player.pos.z - cs * back - sn * side, tx0 = clamp(player.pos.x - sn * back + cs * side, -34, XMAX), tx = player.pos.z > 27 ? clamp(tx0, FARM.x0, FARM.x1) : tx0, tz = clamp(tz0, -9.6, zMaxAt(tx));
     const px = player.pos.x - m.pos.x, pz = player.pos.z - m.pos.z, dp = Math.hypot(px, pz), dx = tx - m.pos.x, dz = tz - m.pos.z, d = Math.hypot(dx, dz);
     if (dp > 30) { m.pos.x = tx; m.pos.z = tz; }
     if (!m.moving && dp > (busy() ? 8 : 5.2)) m.moving = true; else if (m.moving && d < 0.5) m.moving = false;
@@ -3154,7 +3240,7 @@ function update(dt) {
   for (const c of cars) { c.x += c.dir * c.sp * dt; if (c.x > 62) c.x = -62; else if (c.x < -62) c.x = 62; c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.dir > 0 ? 0 : Math.PI; }
   if (sweeper.g.visible) { sweeper.x -= 7 * dt; sweeper.g.position.set(sweeper.x, 0, -13.4); if (sweeper.x < -60) sweeper.g.visible = false; }
   updateSmokes(dt); updateOrbs(); updateMons(dt);
-  fire.scale.set(1 + Math.sin(T * 13) * 0.15, 1 + Math.sin(T * 17) * 0.25, 1 + Math.cos(T * 11) * 0.15);
+  for (const B of burns) if (B.live) B.fire.scale.set(1 + Math.sin(T * 13 + B.k) * 0.15, 1 + Math.sin(T * 17 + B.k) * 0.25, 1 + Math.cos(T * 11 + B.k) * 0.15);
   for (const c of clouds) { c.position.x += dt * 0.5; if (c.position.x > 70) c.position.x = -70; }
   const t = started && !dlg && !modalOpen ? (run.on ? run.goal : ind.goal || goDest) : null; marker.visible = !!t;
   if (t) { const y = (t.tag ? t.tag[2] + 0.7 : 4) + Math.sin(T * 3) * 0.25; marker.position.set(t.tag ? t.tag[0] : t.x, y, t.tag ? t.tag[1] : t.z); marker.rotation.y = T * 1.5; marker.userData.ring.position.y = -y + 0.06; }
@@ -3205,7 +3291,7 @@ let last = performance.now();
 function frame(ts) { const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)); last = ts; if (!frameOn) { update(dt); renderFrame(); } requestAnimationFrame(frame); } // 겹쳐 띄운 게임을 하는 동안은 마을을 멈춤
 requestAnimationFrame(frame);
 window.__worldReady = true;
-if (location.hash === '#debug') window.__g = { get state() { return state; }, player, inters, SPOTS, SRC, step: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) update(dt); renderFrame(); }, go: goTo, openGo, startMeong, stopMeong, meong, startDust, dust, playVan, startInd, ind, IND, indGate, indClimb, updateInd, openPhotoZone, shootZone, PZSPOT, seasonNote, certCode, ccSign, missionDone, playM1, playM2, playM3, showReport, refreshHud, playArcade, openBadges, openCustomizer, mons, orbs, mascots, enf, cine, FX, gfx, takePhoto, openSettings, clearCine, enfJudge, setMood, camera, run, playLab, playM3, runStop, runHit };
+if (location.hash === '#debug') window.__g = { get state() { return state; }, player, inters, SPOTS, SRC, step: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) update(dt); renderFrame(); }, go: goTo, openGo, startMeong, stopMeong, meong, startDust, dust, playVan, startInd, ind, IND, burns, burn, burnHit, burnSet, cols, pads, indGate, indClimb, updateInd, openPhotoZone, shootZone, PZSPOT, seasonNote, certCode, ccSign, missionDone, playM1, playM2, playM3, showReport, refreshHud, playArcade, openBadges, openCustomizer, mons, orbs, mascots, enf, cine, FX, gfx, takePhoto, openSettings, clearCine, enfJudge, setMood, camera, run, playLab, playM3, runStop, runHit };
 </script>
 </body>
 </html>
